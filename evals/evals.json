@@ -1,0 +1,49 @@
+{
+  "skill": "drawio-diagrams",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "trigger-en-architecture",
+      "should_trigger": true,
+      "prompt": "Create a draw.io architecture diagram of our order ingestion pipeline with PostgreSQL, Kafka, and async workers, and export PNG + SVG."
+    },
+    {
+      "id": "trigger-en-dfd-confluence",
+      "should_trigger": true,
+      "prompt": "Draw a data flow diagram in .drawio format suitable for importing into our Confluence draw.io macro without crossing arrows."
+    },
+    {
+      "id": "trigger-en-slide-reexport",
+      "should_trigger": true,
+      "prompt": "I tweaked the labels in slides.drawio manually in Draw.io Desktop — re-export all pages to 3x PNG without overwriting my XML edits."
+    },
+    {
+      "id": "trigger-ru-architecture",
+      "should_trigger": true,
+      "prompt": "Нарисуй в draw.io схему потоков данных для сервиса авторизации и биллинга с прямыми стрелками без пересечений и выгрузи PNG."
+    },
+    {
+      "id": "trigger-ru-presentation",
+      "should_trigger": true,
+      "prompt": "Сделай три диаграммы для слайдов доклада в draw.io и экспортируй PNG в 3x масштабе."
+    },
+    {
+      "id": "negative-network-ports",
+      "should_trigger": false,
+      "reason": "Physical L1/L2 site network topology with RJ45 ports and Wi-Fi channels belongs to network-docs.",
+      "prompt": "Document our office LAN topology with MikroTik RJ45 port panels, PoE switch ports, Wi-Fi channels, and printable A4 PDF."
+    },
+    {
+      "id": "negative-mermaid-inline",
+      "should_trigger": false,
+      "reason": "User explicitly asked for an inline text Mermaid block in Markdown.",
+      "prompt": "Add a quick inline Mermaid sequence diagram directly inside README.md."
+    },
+    {
+      "id": "negative-plain-sql",
+      "should_trigger": false,
+      "reason": "Unrelated database migration task.",
+      "prompt": "Optimize this PostgreSQL query and add a composite index on (tenant_id, created_at)."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "websanya-drawio-diagrams",
+  "owner": {
+    "name": "websanya",
+    "url": "https://github.com/websanya"
+  },
+  "plugins": [
+    {
+      "name": "drawio-diagrams",
+      "source": "./",
+      "description": "Human-editable draw.io architecture, DFD, sequence, and presentation diagrams with native Electron XML and safe --export-only re-renders.",
+      "version": "1.0.0"
+    }
+  ]
+}

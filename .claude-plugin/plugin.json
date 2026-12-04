@@ -1,0 +1,19 @@
+{
+  "name": "drawio-diagrams",
+  "version": "1.0.0",
+  "description": "Craft-first, human-editable draw.io diagrams with native Electron XML, random IDs, zero-crossing orthogonal routing, and crash-proof macOS CLI export.",
+  "author": {
+    "name": "websanya",
+    "url": "https://github.com/websanya"
+  },
+  "repository": "https://github.com/websanya/drawio-diagrams",
+  "license": "MIT",
+  "keywords": [
+    "drawio",
+    "diagrams",
+    "architecture",
+    "dfd",
+    "sequence-diagram",
+    "agent-skill"
+  ]
+}

@@ -1,0 +1,25 @@
+[project]
+name = "drawio-diagrams"
+version = "1.0.0"
+description = "Craft-first, human-editable draw.io Agent Skill with zero-crossing orthogonal routing and native CLI export"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.9",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "PLW1510"]
+ignore = ["E402", "E501"]

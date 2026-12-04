@@ -1,0 +1,4 @@
+interface:
+  display_name: "Draw.io Diagrams"
+  short_description: "Human-editable draw.io diagrams with zero-crossing routing and native export"
+  default_prompt: "Create or update an editable draw.io diagram following drawio-diagrams rules, validate it, and export PNG/SVG"

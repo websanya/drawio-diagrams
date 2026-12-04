@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Agent Skill specification (skills-ref)
+        run: uvx --from skills-ref agentskills validate skills/drawio-diagrams
+
+      - name: Lint Python scripts and tests (ruff)
+        run: uvx ruff check skills/drawio-diagrams/scripts examples tests
+
+      - name: Run unit tests (stdlib only, no Pillow installed)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate example .drawio diagrams
+        run: python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo examples/*.drawio
