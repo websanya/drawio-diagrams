@@ -1,6 +1,7 @@
 # drawio-diagrams
 
 [![CI](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/websanya/drawio-diagrams)](https://github.com/websanya/drawio-diagrams/releases/latest)
 
 **Craft-first, human-editable draw.io diagrams for AI coding agents** — zero crossing spaghetti, native Electron XML with random IDs by default, safe `--export-only` re-renders, and a built-in macOS Launch Services crash fix.
 
@@ -103,6 +104,7 @@ python3 examples/build_examples.py
 python3 examples/build_examples.py --export-only
 ```
 
-## License
+## Changelog & License
 
-[MIT](LICENSE)
+- Release history: [CHANGELOG.md](CHANGELOG.md)
+- License: [MIT](LICENSE)
