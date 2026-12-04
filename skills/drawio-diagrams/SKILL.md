@@ -11,8 +11,8 @@ description: >-
   draw.io / diagrams.net technical diagrams, system architectures, data flows,
   or slide visuals (also triggers on Russian requests: диаграмма, схема
   архитектуры, схема потоков в draw.io). Do not use for physical L1/L2 site
-  network port maps, rack/RJ45 panels, or Wi-Fi site plans (use network-docs),
-  or when the user asks only for inline text Mermaid/PlantUML.
+  network port maps, rack/RJ45 panels, or Wi-Fi site plans, or when the user
+  asks only for inline text Mermaid/PlantUML.
 license: MIT
 compatibility: >-
   Python 3.10+ (standard library only; Pillow optional for exact TTF font metrics).
@@ -26,6 +26,11 @@ metadata:
 
 Create publication-grade, human-editable draw.io diagrams where layout, routing,
 typography, and export are deterministic and verified visually.
+
+Throughout this guide, **`<SKILL_DIR>`** refers to the directory containing this
+`SKILL.md` file (for example `~/.agents/skills/drawio-diagrams`,
+`~/.claude/skills/drawio-diagrams`, or `~/.codex/skills/drawio-diagrams`). Always
+resolve `scripts/` relative to `<SKILL_DIR>`, not the user's project working directory.
 
 ## Core Invariants
 
@@ -50,10 +55,11 @@ typography, and export are deterministic and verified visually.
 5. **Preserve manual edits (`--export-only`):** Every generator script must support
    `--build-only` and `--export-only`. After a human edits the `.drawio` file in
    desktop draw.io, re-export PNG/SVG/PDF with `--export-only` without overwriting XML.
-6. **Native draw.io export only:** Always render through `scripts/drawio_export.py`
+6. **Native draw.io export only:** Always render through `<SKILL_DIR>/scripts/drawio_export.py`
    (which launches macOS `draw.io.app` via Launch Services with real exit-status
-   tracking to avoid `electron/electron#52815`, and supports `xvfb-run` on headless
-   Linux). Never substitute `rsvg-convert` or third-party SVG rasterizers.
+   tracking to avoid `electron/electron#52815`, wraps headless Linux in `xvfb-run`,
+   and auto-detects Windows `draw.io.exe`). Never substitute `rsvg-convert` or
+   third-party SVG rasterizers.
 7. **Zero secrets in shared diagrams:** Never place passwords, API tokens, private
    keys, or sensitive credentials into shared `.drawio` files or rendered images.
 
@@ -62,7 +68,7 @@ typography, and export are deterministic and verified visually.
 ### Step 1: Select a Preset and Canvas
 
 Default preset when none is specified: **`pastel-technical`** (Arial, 5 pastel
-semantic roles, `800px` vertical guide or `1600×900` slide, `shadow=0`).
+semantic roles, `800px` vertical guide or wide landscape map, `shadow=0`).
 
 For alternative presets (`architecture-classic` for DFD/UML/wiki, `slide-clean` for
 presentations) or custom local overrides (`~/.config/drawio-diagrams/presets.json`
@@ -75,58 +81,89 @@ or `--presets-file`), read [references/presets.md](references/presets.md).
   cards, and aligned baselines across columns/rows.
 - For tall UML sequence diagrams, split by scenario/event into separate pages or
   files instead of one giant sheet with empty lifelines; widen actor gaps to fit the
-  widest message label.
+  widest message label (compose actors, lifelines, `alt`/`else` frames, and notes
+  from `box()`, `edge()`, `zone()`, and `text()`).
 - Keep one color = one meaning across every page in a set, reinforce link types with
   text or dash patterns for grayscale readability, and include a compact legend when
   multiple line/node categories appear.
 
-### Step 3: Build with `scripts/drawio_kit.py`
+### Step 3: Build with `<SKILL_DIR>/scripts/drawio_kit.py`
 
-Write a concise project build script importing `scripts/drawio_kit.py` (stdlib-only;
-automatically uses Pillow TTF metrics if installed and falls back to calibrated
-built-in glyph widths if Pillow is unavailable):
+Write a concise project build script that locates `<SKILL_DIR>/scripts` portably and
+uses `run_build_cli(...)` (stdlib-only; automatically uses Pillow TTF metrics if
+installed and falls back to calibrated built-in glyph widths otherwise).
+
+Note that `run_build_cli` invokes `build_fn(presets_file: Path | None) -> DiagramBook`
+with a single `Path | None` argument (from `--presets-file`):
 
 ```python
-from pathlib import Path
+import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, str(Path("path/to/drawio-diagrams/scripts")))
+for candidate in (
+    os.environ.get("DRAWIO_SKILL_SCRIPTS"),
+    Path.home() / ".agents/skills/drawio-diagrams/scripts",
+    Path.home() / ".claude/skills/drawio-diagrams/scripts",
+    Path.home() / ".codex/skills/drawio-diagrams/scripts",
+    Path.home() / ".cursor/skills/drawio-diagrams/scripts",
+    Path.home() / ".gemini/config/skills/drawio-diagrams/scripts",
+    Path.home() / ".gemini/antigravity/skills/drawio-diagrams/scripts",
+):
+    if candidate and (Path(candidate) / "drawio_kit.py").is_file():
+        sys.path.insert(0, str(candidate))
+        break
+
 from drawio_kit import DiagramBook, DiagramPage, run_build_cli
+
+
+def build(presets_file: Path | None) -> DiagramBook:
+    book = DiagramBook()
+    p = DiagramPage("Overview", preset="pastel-technical", width=800, height=640, presets_override=presets_file)
+    # Use p.header(), p.card(), p.box(), p.bus(), p.zone(), p.edge(), p.text(), p.edge_label(), p.legend()
+    book.add_page(p)
+    return book
+
+
+if __name__ == "__main__":
+    raise SystemExit(run_build_cli(Path(__file__).with_suffix(".drawio"), build))
 ```
 
-- Enforce canvas bounds and text-fit assertions via `DiagramPage` (`card()`, `box()`,
-  `edge()`, `zone()`, `bus()`, `text()`, `edge_label()`, `legend()`), grouped inside a
-  `DiagramBook`.
-- Wire `run_build_cli(...)` so the build script exposes `--build-only`, `--export-only`,
-  and optional `--pages` selection out of the box.
-- Embed any icons/images as data URIs so `.drawio` stays self-contained.
+- `run_build_cli(...)` provides `--build-only`, `--export-only`, `--pages`,
+  `--formats`, `--scale`, `--border`, `--theme`, `--embed-diagram` /
+  `--no-embed-diagram`, `--check-no-yo`, `--strict-warnings`, and `--presets-file`.
+- If a node embeds an icon/image, inline it as a draw.io data URI via
+  `extra="shape=image;image=data:image/png,<base64_payload>;"` (omit `;base64`,
+  because `;` separates draw.io style pairs) so `.drawio` stays self-contained.
 
 ### Step 4: Validate Before Export
 
 Run the static XML, geometry, overlap, text-fit, and secret linter on every `.drawio`:
 
 ```bash
-python3 scripts/validate_drawio.py path/to/diagram.drawio
+python3 "<SKILL_DIR>/scripts/validate_drawio.py" --strict-warnings path/to/diagram.drawio
+# Add --check-no-yo for Russian/Cyrillic diagrams
 ```
 
 Fix every reported error (duplicate IDs, dangling edges, clipped text, out-of-bounds
 cells, overlapping sibling nodes, leaked secret patterns) until exit code is `0`.
 
-### Step 5: Export with `scripts/drawio_export.py`
+### Step 5: Export with `<SKILL_DIR>/scripts/drawio_export.py`
 
-Export using the native draw.io CLI wrapper:
+Export using the native draw.io CLI wrapper (or directly via your project script's
+`run_build_cli` / `--export-only`):
 
 ```bash
 # Documentation: @2x PNG + embedded-diagram SVG for every page
-python3 scripts/drawio_export.py path/to/diagram.drawio \
-  --out-dir path/to/diagrams --all-pages --formats png,svg --scale 2 --border 15
+python3 "<SKILL_DIR>/scripts/drawio_export.py" path/to/diagram.drawio \
+  --out-dir path/to/diagrams --all-pages --formats png,svg --scale 2 --border 15 --embed-diagram
 
 # Presentation slides: @3x PNG with embedded draw.io data, zero border
-python3 scripts/drawio_export.py path/to/slides.drawio \
+python3 "<SKILL_DIR>/scripts/drawio_export.py" path/to/slides.drawio \
   --out-dir path/to/slides-png --all-pages --formats png --scale 3 --border 0 --embed-diagram
 
 # Confluence / external upload: re-save uncompressed XML through draw.io itself
-python3 scripts/drawio_export.py path/to/diagram.drawio \
+python3 "<SKILL_DIR>/scripts/drawio_export.py" path/to/diagram.drawio \
   --output path/to/published.drawio --formats xml --uncompressed
 ```
 

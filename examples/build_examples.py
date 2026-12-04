@@ -29,7 +29,14 @@ from drawio_kit import DiagramBook, DiagramPage
 def build_event_pipeline() -> DiagramBook:
     """Example 1: pastel-technical (default preset, 800x740 vertical guide)."""
     book = DiagramBook()
-    p = DiagramPage("Event Pipeline", preset="pastel-technical", width=800, height=740, page=True)
+    p = DiagramPage(
+        "Event Pipeline",
+        preset="pastel-technical",
+        width=800,
+        height=740,
+        page=True,
+        include_user_config=False,
+    )
     p.header(
         "Order Event Pipeline",
         "Ingest, persist, and process asynchronous side effects with explicit backpressure",
@@ -103,7 +110,15 @@ def build_event_pipeline() -> DiagramBook:
 def build_architecture_dfd() -> DiagramBook:
     """Example 2: architecture-classic (DFD with zones, cylinders, bus bar, ordered turns)."""
     book = DiagramBook()
-    p = DiagramPage("Data Flow Diagram", preset="architecture-classic", width=1380, height=700, page=True, grid=False)
+    p = DiagramPage(
+        "Data Flow Diagram",
+        preset="architecture-classic",
+        width=1380,
+        height=700,
+        page=True,
+        grid=False,
+        include_user_config=False,
+    )
 
     p.text(24, 14, 520, 28, "Service Data Flows (DFD)", font_size=18, color="#1F4E78", bold=True, align="left")
 
@@ -227,6 +242,7 @@ def build_slide_workflow() -> DiagramBook:
         height=440,
         page=True,
         explicit_bg_rect=True,
+        include_user_config=False,
     )
 
     steps = [

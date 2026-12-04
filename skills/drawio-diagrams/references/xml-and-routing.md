@@ -13,8 +13,8 @@ diagrams.net, and Confluence draw.io macros without synthetic generator artifact
 - Uncompressed plain XML (`compressed="false"`): keeps git diffs readable, allows
   `validate_drawio.py` to inspect geometry, and avoids base64/deflate corruption.
 - For Confluence uploads where native macro metadata matters, run a final pass through
-  `scripts/drawio_export.py --formats xml --uncompressed` so draw.io itself writes the
-  canonical XML header.
+  `python3 "<SKILL_DIR>/scripts/drawio_export.py" --formats xml --uncompressed --output published.drawio <input.drawio>`
+  so draw.io itself writes the canonical XML header.
 
 ## 2. Strict 4-Layer Z-Order
 

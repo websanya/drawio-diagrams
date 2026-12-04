@@ -8,6 +8,7 @@
   },
   "repository": "https://github.com/websanya/drawio-diagrams",
   "license": "MIT",
+  "skills": "./skills/",
   "keywords": [
     "drawio",
     "diagrams",

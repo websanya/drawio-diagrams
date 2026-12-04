@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import io
+import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -48,6 +51,9 @@ class ValidateDrawioTests(unittest.TestCase):
                     <mxCell id="AbCdEfGhIjKlMnOpQrSt-2" value="" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQrSt-1" target="missing-id" style="edgeStyle=orthogonalEdgeStyle;">
                       <mxGeometry relative="1" as="geometry"/>
                     </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-3" value="" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
                   </root>
                 </mxGraphModel>
               </diagram>
@@ -56,8 +62,9 @@ class ValidateDrawioTests(unittest.TestCase):
         codes = {i.code for i in validate_drawio.validate_file(path)}
         self.assertIn("DUPLICATE_ID", codes)
         self.assertIn("DANGLING_TARGET", codes)
+        self.assertIn("UNANCHORED_EDGE", codes)
 
-    def test_detects_overlap_out_of_bounds_secret_and_yo(self) -> None:
+    def test_detects_overlap_out_of_bounds_secrets_and_yo(self) -> None:
         path = self._write_temp(
             """<?xml version="1.0" encoding="utf-8"?>
             <mxfile host="Electron" compressed="false">
@@ -72,6 +79,9 @@ class ValidateDrawioTests(unittest.TestCase):
                     <mxCell id="AbCdEfGhIjKlMnOpQrSt-2" value="AKIAIOSFODNN7EXAMPLE" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
                       <mxGeometry x="80" y="40" width="360" height="60" as="geometry"/>
                     </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-3" value="postgres://admin:SuperSecret99@db.internal/app" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
+                      <mxGeometry x="20" y="140" width="320" height="60" as="geometry"/>
+                    </mxCell>
                   </root>
                 </mxGraphModel>
               </diagram>
@@ -84,18 +94,98 @@ class ValidateDrawioTests(unittest.TestCase):
         self.assertEqual(by_code.get("SECRET_DETECTED"), "ERROR")
         self.assertEqual(by_code.get("CYRILLIC_YO"), "ERROR")
 
-    def test_detects_compressed_xml_and_synthetic_ids(self) -> None:
+    def test_legitimate_auth_doc_labels_do_not_trigger_secret_false_positive(self) -> None:
         path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQrSt" name="Auth Architecture">
+                <mxGraphModel page="1" pageWidth="600" pageHeight="400">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-1" value="Header: api_key: X-API-KEY&lt;br&gt;password: hashed with bcrypt&lt;br&gt;secret: vault://prod/auth" vertex="1" parent="1" style="rounded=1;fillColor=#EFF6FF;strokeColor=#93B4ED;">
+                      <mxGeometry x="20" y="20" width="320" height="100" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        codes = {i.code for i in validate_drawio.validate_file(path)}
+        self.assertNotIn("SECRET_DETECTED", codes)
+
+    def test_detects_compressed_xml_synthetic_ids_and_external_image(self) -> None:
+        compressed_path = self._write_temp(
             """<?xml version="1.0" encoding="utf-8"?>
             <mxfile host="Electron" compressed="true">
               <diagram id="p1" name="Page 1">eJzLSM3JyQcAAscBGA==</diagram>
             </mxfile>"""
         )
-        codes = {i.code for i in validate_drawio.validate_file(path)}
-        self.assertIn("COMPRESSED_XML", codes)
-        self.assertIn("COMPRESSED_DIAGRAM", codes)
+        c_codes = {i.code for i in validate_drawio.validate_file(compressed_path)}
+        self.assertIn("COMPRESSED_XML", c_codes)
+        self.assertIn("COMPRESSED_DIAGRAM", c_codes)
+        self.assertIn("NON_NATIVE_DIAGRAM_ID", c_codes)
 
-    def test_diagram_tab_yo_and_swimlane_no_false_overlap(self) -> None:
+        synth_path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="app.diagrams.net">
+              <diagram id="architecture" name="HandCoded">
+                <mxGraphModel page="1" pageWidth="500" pageHeight="400">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="gateway" value="Gateway" vertex="1" parent="1" style="shape=image;image=https://example.com/icon.png;">
+                      <mxGeometry x="20" y="20" width="120" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-9" value="BrokenIcon" vertex="1" parent="1" style="shape=image;image=data:image/png;base64,AAAA;">
+                      <mxGeometry x="180" y="20" width="80" height="60" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        s_codes = {i.code for i in validate_drawio.validate_file(synth_path)}
+        self.assertIn("SYNTHETIC_IDS", s_codes)
+        self.assertIn("NON_NATIVE_DIAGRAM_ID", s_codes)
+        self.assertIn("NON_NATIVE_HOST", s_codes)
+        self.assertIn("MISSING_COMPRESSED_ATTR", s_codes)
+        self.assertIn("EXTERNAL_IMAGE", s_codes)
+        self.assertIn("BROKEN_IMAGE_DATA_URI", s_codes)
+
+    def test_handles_invalid_geometry_relative_ports_and_html_font_tags(self) -> None:
+        path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQrSt" name="DesktopEdited">
+                <mxGraphModel page="1" pageWidth="500" pageHeight="400">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-1" value="BadGeo" vertex="1" parent="1" style="rounded=1;">
+                      <mxGeometry x="20" y="20" width="800px" height="50" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-2" value="Port" vertex="1" parent="AbCdEfGhIjKlMnOpQrSt-1" style="rounded=1;">
+                      <mxGeometry x="0.5" y="0" width="0.5" height="0.5" relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-3" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;&lt;b&gt;SuperLongUnbreakableHeadingToken&lt;/b&gt;&lt;/font&gt;" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;spacing=10;spacingLeft=10;spacingRight=10;">
+                      <mxGeometry x="20" y="120" width="120" height="40" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        issues = validate_drawio.validate_file(path)
+        codes_by_cell = {(i.cell_id, i.code) for i in issues}
+        self.assertIn(("AbCdEfGhIjKlMnOpQrSt-1", "INVALID_GEOMETRY"), codes_by_cell)
+        # Relative child port must not produce false TEXT_HEIGHT_OVERFLOW or TEXT_WIDTH_OVERFLOW.
+        self.assertNotIn(("AbCdEfGhIjKlMnOpQrSt-2", "TEXT_HEIGHT_OVERFLOW"), codes_by_cell)
+        self.assertNotIn(("AbCdEfGhIjKlMnOpQrSt-2", "TEXT_WIDTH_OVERFLOW"), codes_by_cell)
+        # <font style="font-size: 28px"><b>...</b></font> inside narrow padded box must flag overflow.
+        self.assertIn(("AbCdEfGhIjKlMnOpQrSt-3", "TEXT_WIDTH_OVERFLOW"), codes_by_cell)
+
+    def test_diagram_tab_yo_swimlane_and_cli_json_strict(self) -> None:
         path = self._write_temp(
             """<?xml version="1.0" encoding="utf-8"?>
             <mxfile host="Electron" compressed="false">
@@ -119,6 +209,15 @@ class ValidateDrawioTests(unittest.TestCase):
         codes = {i.code for i in issues}
         self.assertIn("CYRILLIC_YO", codes)
         self.assertNotIn("NODE_OVERLAP", codes)
+
+        # CLI --strict-warnings --json returns exit code 1 on WARNING (without --check-no-yo) and emits valid JSON.
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = validate_drawio.main(["--strict-warnings", "--json", str(path)])
+        self.assertEqual(rc, 1)
+        payload = json.loads(buf.getvalue())
+        self.assertIn(str(path), payload)
+        self.assertEqual(payload[str(path)][0]["code"], "CYRILLIC_YO")
 
 
 if __name__ == "__main__":

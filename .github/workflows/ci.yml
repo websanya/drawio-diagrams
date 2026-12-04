@@ -8,24 +8,65 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: astral-sh/setup-uv@v5
 
-      - name: Set up Python 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       - name: Validate Agent Skill specification (skills-ref)
-        run: uvx --from skills-ref agentskills validate skills/drawio-diagrams
+        if: matrix.python-version == '3.12'
+        run: uvx --from "skills-ref>=0.1,<1" agentskills validate skills/drawio-diagrams
 
-      - name: Lint Python scripts and tests (ruff)
-        run: uvx ruff check skills/drawio-diagrams/scripts examples tests
+      - name: Lint and format check Python scripts and tests (ruff)
+        if: matrix.python-version == '3.12'
+        run: |
+          uvx --from "ruff>=0.9,<1" ruff format --check skills/drawio-diagrams/scripts examples tests
+          uvx --from "ruff>=0.9,<1" ruff check skills/drawio-diagrams/scripts examples tests
+
+      - name: Validate JSON and Codex openai.yaml metadata
+        if: matrix.python-version == '3.12'
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          for rel in (
+              ".claude-plugin/plugin.json",
+              ".claude-plugin/marketplace.json",
+              "evals/evals.json",
+          ):
+              data = json.loads(Path(rel).read_text(encoding="utf-8"))
+              assert isinstance(data, dict), f"{rel} must be a JSON object"
+
+          yaml_text = Path("skills/drawio-diagrams/agents/openai.yaml").read_text(encoding="utf-8")
+          vals = {}
+          for line in yaml_text.splitlines():
+              s = line.strip()
+              if ":" in s and not s.startswith("#"):
+                  k, v = s.split(":", 1)
+                  vals[k.strip()] = v.strip().strip('"')
+          sd = vals.get("short_description", "")
+          dp = vals.get("default_prompt", "")
+          assert 25 <= len(sd) <= 64, f"short_description length {len(sd)} outside 25..64: {sd!r}"
+          assert "$drawio-diagrams" in dp, f"default_prompt must reference $drawio-diagrams: {dp!r}"
+          print("Metadata JSON & openai.yaml OK")
+          PY
 
       - name: Run unit tests (stdlib only, no Pillow installed)
         run: python3 -m unittest discover -s tests -v
+
+      - name: Run unit tests with Pillow installed
+        if: matrix.python-version == '3.12'
+        run: uv run --no-dev --with pillow --python 3.12 python -m unittest discover -s tests -v
 
       - name: Validate example .drawio diagrams
         run: python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo examples/*.drawio

@@ -1,8 +1,8 @@
 # Pre-Delivery Visual & Semantic Checklist
 
-Run `python3 scripts/validate_drawio.py <file.drawio>` first, export via
-`scripts/drawio_export.py`, then inspect **every rendered PNG/PDF visually** against
-this checklist before handing off.
+Run `python3 "<SKILL_DIR>/scripts/validate_drawio.py" --strict-warnings <file.drawio>`
+first, export via `<SKILL_DIR>/scripts/drawio_export.py`, then inspect **every rendered
+PNG/PDF visually** against this checklist before handing off.
 
 ## 1. Structural & Native Compatibility
 - [ ] `validate_drawio.py` exits `0` with zero errors.

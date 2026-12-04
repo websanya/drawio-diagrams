@@ -6,8 +6,10 @@ Key guarantees:
   diagram ID and cell ID prefixes (<rand20>-<n>).
 - Strict 4-layer z-order: background/zones -> edges -> nodes -> labels/zone titles.
 - Real TTF text metrics via Pillow when available, with a calibrated stdlib
-  fallback (including Cyrillic width factors) when Pillow is not installed.
-- Reusable build CLI supporting --build-only and --export-only so manual edits
+  fallback (including Cyrillic width factors and Montserrat fallback scaling)
+  when Pillow or the exact TTF is not installed.
+- Reusable build CLI supporting --build-only, --export-only, --pages,
+  --embed-diagram/--no-embed-diagram, and --check-no-yo so manual edits
   in desktop draw.io are never overwritten on re-export.
 """
 
@@ -15,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import secrets
 import sys
 import xml.etree.ElementTree as ET
@@ -32,34 +35,39 @@ _WIDE_LATIN = set("mwMW@%&")
 _WIDE_CYRILLIC_LOWER = set("шщжюмыф")
 _WIDE_CYRILLIC_UPPER = set("ШЩЖЮМЫФД")
 
-_FONT_CANDIDATES: dict[tuple[str, bool, bool], tuple[str, ...]] = {
-    ("arial", False, False): ("Arial.ttf", "LiberationSans-Regular.ttf", "DejaVuSans.ttf"),
-    ("arial", True, False): ("Arial Bold.ttf", "LiberationSans-Bold.ttf", "DejaVuSans-Bold.ttf"),
-    ("arial", False, True): ("Arial Italic.ttf", "LiberationSans-Italic.ttf", "DejaVuSans-Oblique.ttf"),
-    ("arial", True, True): ("Arial Bold Italic.ttf", "LiberationSans-BoldItalic.ttf", "DejaVuSans-BoldOblique.ttf"),
-    ("montserrat", False, False): ("Montserrat-Regular.ttf", "Arial.ttf", "LiberationSans-Regular.ttf"),
-    ("montserrat", True, False): ("Montserrat-Bold.ttf", "Arial Bold.ttf", "LiberationSans-Bold.ttf"),
-    ("montserrat", False, True): ("Montserrat-Italic.ttf", "Arial Italic.ttf", "LiberationSans-Italic.ttf"),
-    ("montserrat", True, True): ("Montserrat-BoldItalic.ttf", "Arial Bold Italic.ttf", "LiberationSans-BoldItalic.ttf"),
+# Exact TTF candidates per family (no cross-family substitution here so fallback scaling is explicit).
+_EXACT_FONT_CANDIDATES: dict[tuple[str, bool, bool], tuple[str, ...]] = {
+    ("arial", False, False): ("Arial.ttf", "arial.ttf", "LiberationSans-Regular.ttf", "DejaVuSans.ttf"),
+    ("arial", True, False): ("Arial Bold.ttf", "arialbd.ttf", "LiberationSans-Bold.ttf", "DejaVuSans-Bold.ttf"),
+    ("arial", False, True): ("Arial Italic.ttf", "ariali.ttf", "LiberationSans-Italic.ttf", "DejaVuSans-Oblique.ttf"),
+    ("arial", True, True): (
+        "Arial Bold Italic.ttf",
+        "arialbi.ttf",
+        "LiberationSans-BoldItalic.ttf",
+        "DejaVuSans-BoldOblique.ttf",
+    ),
+    ("montserrat", False, False): ("Montserrat-Regular.ttf", "Montserrat-Medium.ttf"),
+    ("montserrat", True, False): ("Montserrat-Bold.ttf", "Montserrat-SemiBold.ttf"),
+    ("montserrat", False, True): ("Montserrat-Italic.ttf",),
+    ("montserrat", True, True): ("Montserrat-BoldItalic.ttf", "Montserrat-SemiBoldItalic.ttf"),
 }
 
-_FONT_SEARCH_DIRS = (
-    Path("/System/Library/Fonts/Supplemental"),
-    Path("/System/Library/Fonts"),
-    Path("/Library/Fonts"),
-    Path.home() / "Library/Fonts",
-    Path("/usr/share/fonts/truetype/liberation"),
-    Path("/usr/share/fonts/truetype/dejavu"),
-    Path("/usr/share/fonts/truetype/msttcorefonts"),
-    Path("/usr/share/fonts"),
-)
+_FALLBACK_WIDTH_SCALE: dict[str, float] = {
+    "montserrat": 1.08,
+}
 
-_FONT_CACHE: dict[tuple[str, int, bool, bool], object | None] = {}
+_OPEN_ARROWS = frozenset({"none", "open", "openThin"})
+
+_FONT_CACHE: dict[tuple[str, int, bool, bool], tuple[object, float] | None] = {}
+_LINUX_FONT_INDEX: dict[str, Path] | None = None
 
 PRESETS: dict[str, dict] = {
     "pastel-technical": {
         "font": "Arial",
         "background": "#FFFFFF",
+        "title_color": "#12213A",
+        "subtitle_color": "#56657B",
+        "eyebrow_color": "#64748B",
         "grid": True,
         "grid_size": 10,
         "roles": {
@@ -88,6 +96,9 @@ PRESETS: dict[str, dict] = {
     "architecture-classic": {
         "font": "Arial",
         "background": "#FFFFFF",
+        "title_color": "#1F4E78",
+        "subtitle_color": "#4F6272",
+        "eyebrow_color": "#4F6272",
         "grid": False,
         "grid_size": 10,
         "roles": {
@@ -141,6 +152,9 @@ PRESETS: dict[str, dict] = {
     "slide-clean": {
         "font": "Montserrat",
         "background": "#FFFFFF",
+        "title_color": "#111111",
+        "subtitle_color": "#444444",
+        "eyebrow_color": "#64748B",
         "grid": True,
         "grid_size": 4,
         "roles": {
@@ -180,13 +194,19 @@ def _deep_merge(base: dict, override: dict) -> dict:
     return base
 
 
-def load_presets(override_path: Path | None = None) -> dict[str, dict]:
+def load_presets(
+    override_path: Path | None = None,
+    *,
+    include_user_config: bool = True,
+) -> dict[str, dict]:
     """Load built-in presets merged with optional local user/project overrides."""
     merged = json.loads(json.dumps(PRESETS))
     candidates: list[Path] = []
-    default_local = Path.home() / ".config/drawio-diagrams/presets.json"
-    if default_local.is_file():
-        candidates.append(default_local)
+    ignore_env = os.environ.get("DRAWIO_IGNORE_USER_PRESETS", "").strip().lower() in {"1", "true", "yes"}
+    if include_user_config and not ignore_env:
+        default_local = Path.home() / ".config/drawio-diagrams/presets.json"
+        if default_local.is_file():
+            candidates.append(default_local)
     if override_path is not None:
         candidates.append(Path(override_path))
     for path in candidates:
@@ -201,32 +221,85 @@ def load_presets(override_path: Path | None = None) -> dict[str, dict]:
     return merged
 
 
-def _find_ttf(font_family: str, bold: bool, italic: bool) -> Path | None:
-    key = (font_family.strip().lower(), bold, italic)
-    names = _FONT_CANDIDATES.get(key) or _FONT_CANDIDATES[("arial", bold, italic)]
+def _font_search_dirs() -> tuple[Path, ...]:
+    dirs: list[Path] = [
+        Path("/System/Library/Fonts/Supplemental"),
+        Path("/System/Library/Fonts"),
+        Path("/Library/Fonts"),
+        Path.home() / "Library/Fonts",
+        Path("/usr/share/fonts/truetype/liberation"),
+        Path("/usr/share/fonts/truetype/dejavu"),
+        Path("/usr/share/fonts/truetype/msttcorefonts"),
+        Path("/usr/share/fonts"),
+        Path.home() / ".local/share/fonts",
+    ]
+    windir = os.environ.get("WINDIR")
+    if windir:
+        dirs.append(Path(windir) / "Fonts")
+    elif sys.platform == "win32":
+        dirs.append(Path(r"C:\Windows\Fonts"))
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        dirs.append(Path(local_app_data) / "Microsoft/Windows/Fonts")
+    return tuple(dirs)
+
+
+def _lookup_ttf_in_dirs(names: Sequence[str]) -> Path | None:
+    global _LINUX_FONT_INDEX
+    search_dirs = _font_search_dirs()
     for name in names:
-        for base in _FONT_SEARCH_DIRS:
+        for base in search_dirs:
             candidate = base / name
             if candidate.is_file():
                 return candidate
+    # Recursive scan for nested Linux font trees (/usr/share/fonts/**, ~/.local/share/fonts/**).
+    if _LINUX_FONT_INDEX is None:
+        index: dict[str, Path] = {}
+        for root in (Path("/usr/share/fonts"), Path.home() / ".local/share/fonts"):
+            if root.is_dir():
+                for ttf in root.rglob("*.ttf"):
+                    index.setdefault(ttf.name.lower(), ttf)
+        _LINUX_FONT_INDEX = index
+    for name in names:
+        hit = _LINUX_FONT_INDEX.get(name.lower())
+        if hit is not None and hit.is_file():
+            return hit
     return None
 
 
-def _load_pil_font(font_family: str, font_size: int, bold: bool, italic: bool) -> object | None:
-    cache_key = (font_family.strip().lower(), font_size, bold, italic)
+def _find_ttf(font_family: str, bold: bool, italic: bool) -> tuple[Path, float] | None:
+    """Return (ttf_path, width_scale_factor). Applies compensation when falling back to Arial."""
+    fam = font_family.strip().lower()
+    exact_names = _EXACT_FONT_CANDIDATES.get((fam, bold, italic))
+    if exact_names:
+        hit = _lookup_ttf_in_dirs(exact_names)
+        if hit is not None:
+            return hit, 1.0
+    # Fallback to Arial/Liberation with family-specific width scale factor so wider fonts aren't underestimated.
+    fallback_hit = _lookup_ttf_in_dirs(_EXACT_FONT_CANDIDATES[("arial", bold, italic)])
+    if fallback_hit is not None:
+        scale = _FALLBACK_WIDTH_SCALE.get(fam, 1.0)
+        return fallback_hit, scale
+    return None
+
+
+def _load_pil_font(font_family: str, font_size: int, bold: bool, italic: bool) -> tuple[object, float] | None:
+    px_size = max(1, font_size)
+    cache_key = (font_family.strip().lower(), px_size, bold, italic)
     if cache_key in _FONT_CACHE:
         return _FONT_CACHE[cache_key]
-    font_obj = None
+    loaded: tuple[object, float] | None = None
     try:
         from PIL import ImageFont  # type: ignore
 
-        ttf = _find_ttf(font_family, bold, italic)
-        if ttf is not None:
-            font_obj = ImageFont.truetype(str(ttf), font_size)
-    except (ImportError, OSError):
-        font_obj = None
-    _FONT_CACHE[cache_key] = font_obj
-    return font_obj
+        found = _find_ttf(font_family, bold, italic)
+        if found is not None:
+            ttf, width_scale = found
+            loaded = (ImageFont.truetype(str(ttf), px_size), width_scale)
+    except (ImportError, OSError, ValueError):
+        loaded = None
+    _FONT_CACHE[cache_key] = loaded
+    return loaded
 
 
 def _heuristic_width(text: str, font_size: float, font_family: str, bold: bool, italic: bool) -> float:
@@ -257,7 +330,7 @@ def _heuristic_width(text: str, font_size: float, font_family: str, bold: bool, 
         scale *= 1.02
     if "montserrat" in font_family.strip().lower():
         scale *= 1.08
-    return total * font_size * scale
+    return total * max(font_size, 1.0) * scale
 
 
 def measure_text(
@@ -268,11 +341,12 @@ def measure_text(
     italic: bool = False,
 ) -> float:
     """Measure rendered single-line width in px (Pillow TTF when available, stdlib fallback otherwise)."""
-    if not text:
+    if not text or font_size <= 0:
         return 0.0
-    pil_font = _load_pil_font(font_family, round(font_size), bold, italic)
-    if pil_font is not None:
-        return float(pil_font.getlength(text))
+    loaded = _load_pil_font(font_family, max(1, round(font_size)), bold, italic)
+    if loaded is not None:
+        pil_font, width_scale = loaded
+        return float(pil_font.getlength(text)) * width_scale
     return _heuristic_width(text, font_size, font_family, bold, italic)
 
 
@@ -342,10 +416,11 @@ class DiagramPage:
         background: str | None = None,
         explicit_bg_rect: bool = False,
         presets_override: Path | None = None,
+        include_user_config: bool = True,
         check_bounds: bool = True,
         check_text_fit: bool = True,
     ) -> None:
-        all_presets = load_presets(presets_override)
+        all_presets = load_presets(presets_override, include_user_config=include_user_config)
         if preset not in all_presets:
             raise KeyError(f"Unknown preset '{preset}'. Available: {', '.join(sorted(all_presets))}")
         self.preset_name = preset
@@ -365,6 +440,7 @@ class DiagramPage:
 
         self._seq = 0
         self._bg_cells: list[ET.Element] = []
+        self._bg_frame_cells: list[ET.Element] = []
         self._edge_cells: list[ET.Element] = []
         self._node_cells: list[ET.Element] = []
         self._label_cells: list[ET.Element] = []
@@ -385,6 +461,16 @@ class DiagramPage:
     def _next_id(self) -> str:
         self._seq += 1
         return f"{self.prefix}-{self._seq}"
+
+    def _role_cfg(self, role: str, *, required: bool = True) -> dict:
+        roles = self.preset.get("roles") or {}
+        if role in roles:
+            return roles[role]
+        if required:
+            raise KeyError(
+                f"Unknown role '{role}' in preset '{self.preset_name}'. Available: {', '.join(sorted(roles))}"
+            )
+        return {}
 
     def _assert_bounds(self, label: str, x: float, y: float, w: float, h: float) -> None:
         if not self.check_bounds:
@@ -408,6 +494,7 @@ class DiagramPage:
         padding_y: float,
         line_height: float = 1.25,
         context: str = "",
+        width_slack: float = 2.0,
     ) -> None:
         if not self.check_text_fit or not lines:
             return
@@ -415,7 +502,7 @@ class DiagramPage:
         avail_h = h - 2 * padding_y
         max_w = max(measure_text(line, font_size, self.font, bold=bold, italic=italic) for line in lines)
         need_h = len(lines) * font_size * line_height
-        if max_w > avail_w + 4:
+        if max_w > avail_w + width_slack:
             raise ValueError(
                 f"Text width overflow in '{self.name}' ({context}): "
                 f"max_line={max_w:.1f}px > avail={avail_w:.1f}px for {lines!r}"
@@ -450,6 +537,7 @@ class DiagramPage:
         )
         target_list = {
             "bg": self._bg_cells,
+            "bg_frame": self._bg_frame_cells,
             "edges": self._edge_cells,
             "nodes": self._node_cells,
             "labels": self._label_cells,
@@ -475,14 +563,17 @@ class DiagramPage:
     ) -> None:
         """Add a clean top header block (eyebrow optional, title, optional factual subtitle)."""
         width = w if w is not None else ((self.width - 2 * x) if self.width else 740)
+        title_color = self.preset.get("title_color", "#12213A")
+        subtitle_color = self.preset.get("subtitle_color", "#56657B")
+        eyebrow_color = self.preset.get("eyebrow_color", "#64748B")
         cur_y = y
         if eyebrow:
-            self.text(x, cur_y, width, 18, eyebrow, font_size=12, color="#64748B", bold=True, align="left")
+            self.text(x, cur_y, width, 18, eyebrow, font_size=12, color=eyebrow_color, bold=True, align="left")
             cur_y += 22
-        self.text(x, cur_y, width, 38, title, font_size=26, color="#12213A", bold=True, align="left")
+        self.text(x, cur_y, width, 38, title, font_size=26, color=title_color, bold=True, align="left")
         cur_y += 40
         if subtitle:
-            self.text(x, cur_y, width, 26, subtitle, font_size=15, color="#56657B", align="left")
+            self.text(x, cur_y, width, 26, subtitle, font_size=15, color=subtitle_color, align="left")
 
     def card(
         self,
@@ -490,7 +581,7 @@ class DiagramPage:
         y: float,
         w: float,
         h: float,
-        title: str,
+        title: str | Sequence[str],
         body: str | Sequence[str],
         *,
         role: str = "blue",
@@ -502,36 +593,45 @@ class DiagramPage:
         extra: str = "",
     ) -> str:
         """Add a pastel-technical two-tier card (accent heading + body lines)."""
-        cfg = self.preset["roles"][role]
+        cfg = self._role_cfg(role, required=True)
         fill = cfg["fill"]
         stroke = cfg["stroke"]
         accent = cfg.get("accent", cfg.get("font", "#12213A"))
         font_color = cfg.get("font", "#12213A")
+        title_lines = _normalize_lines(title)
         body_lines = _normalize_lines(body)
+        title_label = " ".join(title_lines) or role
 
-        self._assert_bounds(title, x, y, w, h)
+        self._assert_bounds(title_label, x, y, w, h)
         if self.check_text_fit:
             avail_w = w - 2 * padding
-            t_w = measure_text(title, title_size, self.font, bold=True)
-            if t_w > avail_w + 4:
-                raise ValueError(f"Card title overflow in '{self.name}': '{title}' ({t_w:.1f}px > {avail_w:.1f}px)")
+            if title_lines:
+                t_w = max(measure_text(line, title_size, self.font, bold=True) for line in title_lines)
+                if t_w > avail_w + 2:
+                    raise ValueError(
+                        f"Card title overflow in '{self.name}': '{title_label}' ({t_w:.1f}px > {avail_w:.1f}px)"
+                    )
             if body_lines:
                 b_w = max(measure_text(line, body_size, self.font) for line in body_lines)
-                if b_w > avail_w + 4:
+                if b_w > avail_w + 2:
                     raise ValueError(
-                        f"Card body overflow in '{self.name}' ({title}): {b_w:.1f}px > {avail_w:.1f}px for {body_lines!r}"
+                        f"Card body overflow in '{self.name}' ({title_label}): "
+                        f"{b_w:.1f}px > {avail_w:.1f}px for {body_lines!r}"
                     )
-            need_h = title_size * 1.25 + 8 + len(body_lines) * body_size * 1.28
+            need_h = len(title_lines) * title_size * 1.25 + (8 if title_lines and body_lines else 0)
+            need_h += len(body_lines) * body_size * 1.28
             if need_h > (h - 2 * padding) + 8:
                 raise ValueError(
-                    f"Card height overflow in '{self.name}' ({title}): need {need_h:.1f}px > avail {h - 2 * padding:.1f}px"
+                    f"Card height overflow in '{self.name}' ({title_label}): "
+                    f"need {need_h:.1f}px > avail {h - 2 * padding:.1f}px"
                 )
 
+        title_html = "<br>".join(html_escape(line) for line in title_lines)
         body_html = "<br>".join(html_escape(line) for line in body_lines)
         value = (
             f'<div style="font-family:{self.font};color:{font_color};font-size:{body_size}px;line-height:1.25;">'
             f'<div style="font-size:{title_size}px;font-weight:bold;color:{accent};margin-bottom:6px;">'
-            f"{html_escape(title)}</div>{body_html}</div>"
+            f"{title_html}</div>{body_html}</div>"
         )
         style = (
             f"rounded=1;arcSize={radius};absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;"
@@ -563,7 +663,7 @@ class DiagramPage:
         extra: str = "",
     ) -> str:
         """Add a standard diagram node (rounded box, cylinder3 database, or bus bar)."""
-        cfg = self.preset["roles"].get(role, {})
+        cfg = self._role_cfg(role, required=False)
         lines = _normalize_lines(text)
         eff_shape = shape or cfg.get("shape", "rect")
         eff_fs = font_size if font_size is not None else int(cfg.get("font_size", 13))
@@ -636,24 +736,33 @@ class DiagramPage:
         role: str = "zone",
         font_size: int | None = None,
         radius: int = 8,
+        dashed: bool | None = None,
     ) -> str:
-        """Add a dashed grouping zone on the background layer with its title painted last on top."""
-        cfg = self.preset["roles"][role]
+        """Add a grouping zone on the background layer with its title painted last on top."""
+        cfg = self._role_cfg(role, required=True)
         fill = cfg["fill"]
         stroke = cfg["stroke"]
         font_color = cfg.get("font", "#1F4E78")
         eff_fs = font_size if font_size is not None else int(cfg.get("font_size", 14))
+        eff_dashed = cfg.get("dashed", True) if dashed is None else dashed
         self._assert_bounds(f"zone:{title}", x, y, w, h)
 
+        dash_part = "dashed=1;dashPattern=4 4;" if eff_dashed else ""
         style = (
-            f"rounded=1;arcSize={radius};absoluteArcSize=1;html=1;whiteSpace=wrap;"
-            f"fillColor={fill};strokeColor={stroke};strokeWidth=1.4;dashed=1;dashPattern=4 4;"
+            f"rounded=1;arcSize={radius};absoluteArcSize=1;html=1;whiteSpace=wrap;container=1;"
+            f"fillColor={fill};strokeColor={stroke};strokeWidth=1.4;{dash_part}"
             f"shadow=0;"
         )
         zid = self._append_vertex("", x, y, w, h, style, layer="bg")
 
         if title:
-            tw = min(w - 16, measure_text(title, eff_fs, self.font, bold=True) + 20)
+            title_w = measure_text(title, eff_fs, self.font, bold=True)
+            max_title_w = max(20.0, w - 16)
+            if self.check_text_fit and title_w > max_title_w + 2:
+                raise ValueError(
+                    f"Zone title overflow in '{self.name}': '{title}' ({title_w:.1f}px > {max_title_w:.1f}px)"
+                )
+            tw = min(max_title_w, title_w + 20)
             tx = x + (w - tw) / 2.0
             self.text(
                 tx,
@@ -686,10 +795,13 @@ class DiagramPage:
         align: str = "left",
         bg: str | None = None,
         layer: str = "labels",
+        check_bounds: bool = True,
         extra: str = "",
     ) -> str:
         """Add a borderless text label or annotation."""
         lines = _normalize_lines(text)
+        if check_bounds:
+            self._assert_bounds(" ".join(lines)[:40] or "text", x, y, w, h)
         value = "<br>".join(html_escape(line) for line in lines)
         font_style = (1 if bold else 0) + (2 if italic else 0)
         fill_part = f"fillColor={bg};" if bg else "fillColor=none;"
@@ -716,6 +828,8 @@ class DiagramPage:
     ) -> str:
         """Place a clean opaque-backed label beside a straight edge segment."""
         norm = _normalize_lines(lines)
+        if not norm:
+            raise ValueError("edge_label requires non-empty text.")
         lh = round(font_size * 1.28)
         h = len(norm) * lh + 2
         w = max(measure_text(line, font_size, self.font, bold=bold, italic=italic) for line in norm) + 12
@@ -763,7 +877,13 @@ class DiagramPage:
         extra: str = "",
     ) -> str:
         """Add an orthogonal rounded edge on the edges layer."""
-        cfg = self.preset["edges"].get(kind, self.preset["edges"].get("flow", {}))
+        if source is not None and not source:
+            raise ValueError("Edge source must be None or a non-empty cell ID.")
+        if target is not None and not target:
+            raise ValueError("Edge target must be None or a non-empty cell ID.")
+
+        edges_cfg = self.preset.get("edges") or {}
+        cfg = edges_cfg.get(kind, edges_cfg.get("flow", {}))
         eff_stroke = stroke or cfg.get("stroke", "#4F6272")
         eff_font = font_color or cfg.get("font", "#404040")
         eff_dashed = cfg.get("dashed", False) if dashed is None else dashed
@@ -782,9 +902,9 @@ class DiagramPage:
             f"fontColor={eff_font}",
             f"strokeWidth={_fmt_num(stroke_width)}",
             f"endArrow={end}",
-            f"endFill={1 if end == 'block' else 0}",
+            f"endFill={0 if end in _OPEN_ARROWS else 1}",
             f"startArrow={start}",
-            f"startFill={1 if start == 'block' else 0}",
+            f"startFill={0 if start in _OPEN_ARROWS else 1}",
             "endSize=8",
             "startSize=8",
             "labelBackgroundColor=#FFFFFF",
@@ -804,9 +924,9 @@ class DiagramPage:
 
         cid = self._next_id()
         attrs = {"id": cid, "value": value, "style": style, "edge": "1", "parent": "1"}
-        if source:
+        if source is not None:
             attrs["source"] = source
-        if target:
+        if target is not None:
             attrs["target"] = target
         cell = ET.Element("mxCell", attrs)
         geo = ET.SubElement(cell, "mxGeometry", {"relative": "1", "as": "geometry"})
@@ -844,14 +964,31 @@ class DiagramPage:
         foot_lines = _normalize_lines(footnote) if footnote else []
         h = 34 + len(items) * 24 + (len(foot_lines) * 16 + 10 if foot_lines else 6)
         self._assert_bounds(f"legend:{title}", x, y, w, h)
+        if self.check_text_fit:
+            item_avail = w - 86
+            for _kind, desc in items:
+                dw = measure_text(desc, 12, self.font)
+                if dw > item_avail + 2:
+                    raise ValueError(
+                        f"Legend item overflow in '{self.name}': '{desc}' ({dw:.1f}px > {item_avail:.1f}px)"
+                    )
+            foot_avail = w - 24
+            for line in foot_lines:
+                fw = measure_text(line, 11, self.font)
+                if fw > foot_avail + 2:
+                    raise ValueError(
+                        f"Legend footnote overflow in '{self.name}': '{line}' ({fw:.1f}px > {foot_avail:.1f}px)"
+                    )
+        # Placed on bg_frame (above zones, below edges) with container=1 so zones never cover it
+        # and legend sample edges render cleanly on top of the legend box.
         frame = self._append_vertex(
             "",
             x,
             y,
             w,
             h,
-            "rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.2;shadow=0;",
-            layer="bg",
+            "rounded=1;arcSize=8;absoluteArcSize=1;container=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.2;shadow=0;",
+            layer="bg_frame",
         )
         self.text(x + 12, y + 8, w - 24, 18, title, font_size=12, color="#1E293B", bold=True, align="left")
         cur_y = y + 36
@@ -901,7 +1038,13 @@ class DiagramPage:
         ET.SubElement(root, "mxCell", {"id": "0"})
         ET.SubElement(root, "mxCell", {"id": "1", "parent": "0"})
 
-        ordered = [*self._bg_cells, *self._edge_cells, *self._node_cells, *self._label_cells]
+        ordered = [
+            *self._bg_cells,
+            *self._bg_frame_cells,
+            *self._edge_cells,
+            *self._node_cells,
+            *self._label_cells,
+        ]
         seen_ids = {"0", "1"}
         vertex_ids: set[str] = set()
         for cell in ordered:
@@ -960,7 +1103,10 @@ def run_build_cli(
     formats: Iterable[str] = ("png", "svg"),
     scale: float = 2.0,
     border: int = 15,
+    theme: str = "light",
     embed_diagram: bool = False,
+    check_no_yo: bool = False,
+    strict_warnings: bool = False,
     argv: Sequence[str] | None = None,
 ) -> int:
     """Standard CLI runner for project diagram builders with --build-only / --export-only."""
@@ -974,12 +1120,28 @@ def run_build_cli(
     )
     parser.add_argument("--skip-validate", action="store_true", help="Skip validate_drawio.py pre-export check.")
     parser.add_argument(
+        "--check-no-yo",
+        action=argparse.BooleanOptionalAction,
+        default=check_no_yo,
+        help="Fail validation if Russian 'ё'/'Ё' appears.",
+    )
+    parser.add_argument(
+        "--strict-warnings",
+        action=argparse.BooleanOptionalAction,
+        default=strict_warnings,
+        help="Treat validation warnings as errors.",
+    )
+    parser.add_argument(
         "--formats", default=",".join(formats), help="Comma-separated export formats (png,svg,pdf,xml)."
     )
     parser.add_argument("--scale", type=float, default=scale, help="PNG export scale factor (default: 2).")
     parser.add_argument("--border", type=int, default=border, help="Export border in px.")
+    parser.add_argument("--theme", default=theme, choices=("light", "dark"), help="Export theme (default: light).")
     parser.add_argument(
-        "--embed-diagram", action="store_true", default=embed_diagram, help="Embed draw.io XML in PNG/SVG."
+        "--embed-diagram",
+        action=argparse.BooleanOptionalAction,
+        default=embed_diagram,
+        help="Embed draw.io XML in exported PNG, SVG, or PDF.",
     )
     parser.add_argument("--presets-file", type=Path, default=None, help="Optional local JSON presets override.")
     parser.add_argument(
@@ -1006,12 +1168,12 @@ def run_build_cli(
     if not args.skip_validate:
         import validate_drawio
 
-        issues = validate_drawio.validate_file(target)
-        errors = [i for i in issues if i.severity == "ERROR"]
+        issues = validate_drawio.validate_file(target, check_no_yo=args.check_no_yo)
+        bad = [i for i in issues if i.severity == "ERROR" or (args.strict_warnings and i.severity == "WARNING")]
         for issue in issues:
             print(issue.format(), file=sys.stderr if issue.severity == "ERROR" else sys.stdout)
-        if errors:
-            print(f"Validation failed with {len(errors)} error(s).", file=sys.stderr)
+        if bad:
+            print(f"Validation failed with {len(bad)} blocking issue(s).", file=sys.stderr)
             return 1
 
     if not args.build_only:
@@ -1021,31 +1183,44 @@ def run_build_cli(
         selected_indices: list[int] | None = None
         if args.pages.strip():
             available = drawio_export.list_pages(target)
-            by_name = {name.lower(): idx for idx, _did, name in available}
+            by_name: dict[str, list[int]] = {}
+            for idx, _did, name in available:
+                by_name.setdefault(name.lower(), []).append(idx)
             selected_indices = []
+            seen_idx: set[int] = set()
             for raw_tok in (t.strip() for t in args.pages.split(",") if t.strip()):
                 if raw_tok.isdigit():
                     idx = int(raw_tok)
                     if idx < 1 or idx > len(available):
                         print(f"Error: page index {idx} out of range 1..{len(available)}", file=sys.stderr)
                         return 1
-                    selected_indices.append(idx)
+                    if idx not in seen_idx:
+                        selected_indices.append(idx)
+                        seen_idx.add(idx)
                 elif raw_tok.lower() in by_name:
-                    selected_indices.append(by_name[raw_tok.lower()])
+                    for idx in by_name[raw_tok.lower()]:
+                        if idx not in seen_idx:
+                            selected_indices.append(idx)
+                            seen_idx.add(idx)
                 else:
                     print(f"Error: unknown page '{raw_tok}'", file=sys.stderr)
                     return 1
 
-        exported = drawio_export.export_drawio(
-            target,
-            out_dir=args.out_dir,
-            formats=fmt_list,
-            all_pages=selected_indices is None,
-            page_indices=selected_indices,
-            scale=args.scale,
-            border=args.border,
-            embed_diagram=args.embed_diagram,
-        )
+        try:
+            exported = drawio_export.export_drawio(
+                target,
+                out_dir=args.out_dir,
+                formats=fmt_list,
+                all_pages=selected_indices is None,
+                page_indices=selected_indices,
+                scale=args.scale,
+                border=args.border,
+                theme=args.theme,
+                embed_diagram=args.embed_diagram,
+            )
+        except Exception as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
         for out_file in exported:
             print(f"Exported: {out_file}", flush=True)
 

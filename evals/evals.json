@@ -5,32 +5,53 @@
     {
       "id": "trigger-en-architecture",
       "should_trigger": true,
-      "prompt": "Create a draw.io architecture diagram of our order ingestion pipeline with PostgreSQL, Kafka, and async workers, and export PNG + SVG."
+      "prompt": "Create a draw.io architecture diagram of our order ingestion pipeline with PostgreSQL, Kafka, and async workers, and export PNG + SVG.",
+      "expectations": [
+        "Emits uncompressed native Electron XML (compressed=\"false\", host=\"Electron\") with random 20-char diagram and cell ID prefixes.",
+        "Passes validate_drawio.py --strict-warnings with exit code 0.",
+        "Exports PNG and SVG via drawio_export.py and visually inspects the rendered PNG."
+      ]
     },
     {
       "id": "trigger-en-dfd-confluence",
       "should_trigger": true,
-      "prompt": "Draw a data flow diagram in .drawio format suitable for importing into our Confluence draw.io macro without crossing arrows."
+      "prompt": "Draw a data flow diagram in .drawio format suitable for importing into our Confluence draw.io macro without crossing arrows.",
+      "expectations": [
+        "Uses manual flow layout with orthogonal rounded edges, pinned ports, and explicit turn waypoints.",
+        "Re-saves uncompressed XML via drawio_export.py --formats xml --uncompressed for Confluence compatibility."
+      ]
     },
     {
       "id": "trigger-en-slide-reexport",
       "should_trigger": true,
-      "prompt": "I tweaked the labels in slides.drawio manually in Draw.io Desktop — re-export all pages to 3x PNG without overwriting my XML edits."
+      "prompt": "I tweaked the labels in slides.drawio manually in Draw.io Desktop — re-export all pages to 3x PNG without overwriting my XML edits.",
+      "expectations": [
+        "Uses --export-only or invokes drawio_export.py directly without regenerating slides.drawio.",
+        "Exports at --scale 3 --border 0 --embed-diagram and preserves original slides.drawio bytes."
+      ]
     },
     {
       "id": "trigger-ru-architecture",
       "should_trigger": true,
-      "prompt": "Нарисуй в draw.io схему потоков данных для сервиса авторизации и биллинга с прямыми стрелками без пересечений и выгрузи PNG."
+      "prompt": "Нарисуй в draw.io схему потоков данных для сервиса авторизации и биллинга с прямыми стрелками без пересечений и выгрузи PNG.",
+      "expectations": [
+        "Contains zero Cyrillic 'ё'/'Ё' characters (passes validate_drawio.py --strict-warnings --check-no-yo).",
+        "Uses clean Russian labels without AI filler and visually verifies the exported PNG."
+      ]
     },
     {
       "id": "trigger-ru-presentation",
       "should_trigger": true,
-      "prompt": "Сделай три диаграммы для слайдов доклада в draw.io и экспортируй PNG в 3x масштабе."
+      "prompt": "Сделай три диаграммы для слайдов доклада в draw.io и экспортируй PNG в 3x масштабе.",
+      "expectations": [
+        "Uses the slide-clean preset (1120x440 canvas, large readable fonts, shadow=0, no deck chrome).",
+        "Passes --check-no-yo and exports @3x PNG with --border 0 --embed-diagram."
+      ]
     },
     {
       "id": "negative-network-ports",
       "should_trigger": false,
-      "reason": "Physical L1/L2 site network topology with RJ45 ports and Wi-Fi channels belongs to network-docs.",
+      "reason": "Physical L1/L2 site network topology with RJ45 port panels and Wi-Fi channels is explicitly out of scope.",
       "prompt": "Document our office LAN topology with MikroTik RJ45 port panels, PoE switch ports, Wi-Fi channels, and printable A4 PDF."
     },
     {

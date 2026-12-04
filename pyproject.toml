@@ -4,17 +4,19 @@ version = "1.0.0"
 description = "Craft-first, human-editable draw.io Agent Skill with zero-crossing orthogonal routing and native CLI export"
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "websanya" }]
 requires-python = ">=3.10"
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/websanya/drawio-diagrams"
+Repository = "https://github.com/websanya/drawio-diagrams"
+Issues = "https://github.com/websanya/drawio-diagrams/issues"
+
 [dependency-groups]
 dev = [
-  "pytest>=8.0",
-  "ruff>=0.9",
+  "ruff>=0.9,<1.0",
 ]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
