@@ -39,8 +39,8 @@ rendered PNG and PDF visually against this checklist before handing off.
 - [ ] One color maps to one meaning across all pages, a legend is present when
       multiple line or node categories appear, and the diagram stays readable in
       grayscale.
-- [ ] There are no decorative emojis, status badges, gradients, drop shadows
-      with `shadow=0`, captions that repeat what the diagram shows, or changelog
+- [ ] Set `shadow=0` on shapes, and omit decorative emojis, status badges,
+      gradients, captions that repeat what the diagram shows, and changelog
       banners.
 - [ ] There are no passwords, tokens, private keys, or internal credentials in
       `.drawio` files or exports.

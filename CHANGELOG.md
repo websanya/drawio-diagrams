@@ -4,6 +4,19 @@ All notable changes to `drawio-diagrams` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-04
+
+### Added
+- Square 1024 by 1024 px plugin icon in `.claude-plugin/icon.png` and marketplace `metadata.description` in `.claude-plugin/marketplace.json` so `claude plugin validate` passes with zero warnings.
+- `## Use this skill when` and `## Limitations` sections plus `metadata.repository` in `skills/drawio-diagrams/SKILL.md`.
+- Bundled `skills/drawio-diagrams/LICENSE` so standalone skill installs preserve the MIT license notice.
+- `## Example prompts` and `## Data handling and security` sections in `README.md` documenting offline execution, local file access, and macOS Launch Services process scoping.
+- CI checks in `.github/workflows/ci.yml` for version parity across all five metadata files, `.claude-plugin/icon.png` PNG dimensions and size, and `skills/drawio-diagrams/LICENSE` parity.
+
+### Changed
+- Rewrote prose across `README.md`, `CHANGELOG.md`, `SKILL.md`, `references/`, script docstrings, and `examples/build_examples.py` to remove filler, em dashes, and marketing adjectives, and rebuilt all three example `.drawio` and `.png` files.
+- Constructed test credential fixtures in `tests/test_validate_drawio.py` by string concatenation to avoid false hits in repository secret scanners.
+
 ## [1.0.0] - 2026-12-04
 
 This is the first stable release of the `drawio-diagrams` Agent Skill. Tests pass across Python 3.10 to 3.13 with standard library modules and with Pillow, and macOS Draw.io Desktop exports produce PNG, SVG, PDF, and XML outputs.

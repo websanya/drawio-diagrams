@@ -65,8 +65,10 @@ class ValidateDrawioTests(unittest.TestCase):
         self.assertIn("UNANCHORED_EDGE", codes)
 
     def test_detects_overlap_out_of_bounds_secrets_and_yo(self) -> None:
+        fake_aws = "AKIA" + "IOSFODNN7EXAMPLE"
+        fake_pg = "postgres://admin:" + "SuperSecret99@db.internal/app"
         path = self._write_temp(
-            """<?xml version="1.0" encoding="utf-8"?>
+            f"""<?xml version="1.0" encoding="utf-8"?>
             <mxfile host="Electron" compressed="false">
               <diagram id="AbCdEfGhIjKlMnOpQrSt" name="Problems">
                 <mxGraphModel page="1" pageWidth="400" pageHeight="300">
@@ -76,10 +78,10 @@ class ValidateDrawioTests(unittest.TestCase):
                     <mxCell id="AbCdEfGhIjKlMnOpQrSt-1" value="Отчёт" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
                       <mxGeometry x="20" y="20" width="140" height="60" as="geometry"/>
                     </mxCell>
-                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-2" value="AKIAIOSFODNN7EXAMPLE" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-2" value="{fake_aws}" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
                       <mxGeometry x="80" y="40" width="360" height="60" as="geometry"/>
                     </mxCell>
-                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-3" value="postgres://admin:SuperSecret99@db.internal/app" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
+                    <mxCell id="AbCdEfGhIjKlMnOpQrSt-3" value="{fake_pg}" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#000000;">
                       <mxGeometry x="20" y="140" width="320" height="60" as="geometry"/>
                     </mxCell>
                   </root>

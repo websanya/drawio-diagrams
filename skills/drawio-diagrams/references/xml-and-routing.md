@@ -5,16 +5,16 @@
 Write `.drawio` files with these properties so they open in Draw.io Desktop, web
 diagrams.net, and Confluence macros without synthetic artifacts:
 
-- Root element: `<mxfile host="Electron" compressed="false">`.
-- Diagram ID: a random 20-character URL-safe string matching
+- **Root element.** `<mxfile host="Electron" compressed="false">`.
+- **Diagram ID.** A random 20-character URL-safe string matching
   `[A-Za-z0-9_-]{20}`, not `"page-1"`.
-- Cell IDs: one random 20-character prefix per diagram (`<prefix>-1`,
+- **Cell IDs.** One random 20-character prefix per diagram (`<prefix>-1`,
   `<prefix>-2`, and so on) matching Draw.io Desktop's ID pattern. IDs `0` and `1`
   remain the root and default layer cells.
-- Uncompressed plain XML: set `compressed="false"` so git diffs stay readable,
-  `validate_drawio.py` can inspect geometry, and files avoid base64 or deflate
-  corruption.
-- Confluence uploads: run a final pass through
+- **Uncompressed plain XML.** Set `compressed="false"` so git diffs stay
+  readable, `validate_drawio.py` can inspect geometry, and files avoid base64 or
+  deflate corruption.
+- **Confluence uploads.** Run a final pass through
   `python3 "<SKILL_DIR>/scripts/drawio_export.py" --formats xml --uncompressed --output published.drawio <input.drawio>`
   so Draw.io Desktop writes the canonical XML header.
 

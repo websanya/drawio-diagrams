@@ -20,7 +20,8 @@ compatibility: >-
   SVG, or PDF files or for re-saving XML.
 metadata:
   author: websanya
-  version: "1.0.0"
+  version: "1.0.1"
+  repository: https://github.com/websanya/drawio-diagrams
 ---
 
 # Draw.io diagrams
@@ -32,6 +33,19 @@ Throughout this guide, `<SKILL_DIR>` refers to the directory containing this
 `SKILL.md` file, such as `~/.agents/skills/drawio-diagrams`,
 `~/.claude/skills/drawio-diagrams`, or `~/.codex/skills/drawio-diagrams`.
 Resolve `scripts/` relative to `<SKILL_DIR>`, not the project working directory.
+
+## Use this skill when
+
+- Creating or updating `.drawio` architecture diagrams, data flow diagrams, UML
+  sequence diagrams, workflow charts, or presentation slide diagrams.
+- Generating draw.io XML that must open in Draw.io Desktop or Confluence macros
+  for manual editing without synthetic sequential IDs.
+- Re-exporting manually edited `.drawio` files to PNG, SVG, PDF, or uncompressed
+  XML without overwriting XML changes.
+
+Do not use this skill for physical L1 or L2 site network port maps, rack or RJ45
+panels, or Wi-Fi site plans, or when the user wants inline Mermaid or PlantUML
+only.
 
 ## Core invariants
 
@@ -183,6 +197,17 @@ To open a diagram in Draw.io Desktop on macOS, run `open -a draw.io <file>`.
 3. **Keep artifacts in sync.** When facts, topology, or copy change in
    documentation or code, update `.drawio`, re-export PNG and SVG, and rebuild
    any parent PDF or PowerPoint file in the same task.
+
+## Limitations
+
+- Rendering PNG, SVG, or PDF files and re-saving XML require a local Draw.io
+  Desktop installation. Headless Linux environments also need `xvfb-run`.
+- Without Pillow and local TTF files installed, text width checks use built-in
+  character heuristics, so visual inspection of rendered images remains mandatory.
+- Static validation inspects XML geometry and syntax; it does not evaluate visual
+  balance, unintended line wraps, or semantic accuracy.
+- Physical L1 or L2 site network port maps, rack diagrams, and Wi-Fi floor plans
+  are outside the scope of this skill.
 
 ## Copy, anti-slop, and Russian rules
 

@@ -26,6 +26,17 @@ Install it as a Claude Code plugin:
 
 ---
 
+## Example prompts
+
+Invoke the skill automatically from a matching request, or call it with `/drawio-diagrams` in Claude Code or `$drawio-diagrams` in Codex:
+
+- "Build a `.drawio` architecture diagram for our order ingestion service with PostgreSQL, Kafka, and async workers, then export PNG and SVG."
+- "Create a service data flow diagram in `.drawio` format with non-crossing orthogonal arrows and re-save uncompressed XML for Confluence."
+- "I adjusted labels in `slides.drawio` inside Draw.io Desktop. Re-export every page at 3x PNG without overwriting my XML edits."
+- "Нарисуй в draw.io схему потоков данных для сервиса авторизации и биллинга без пересечений и выгрузи PNG."
+
+---
+
 ## Examples
 
 The scripts built every diagram below with [`scripts/drawio_kit.py`](skills/drawio-diagrams/scripts/drawio_kit.py), checked it with [`scripts/validate_drawio.py`](skills/drawio-diagrams/scripts/validate_drawio.py), and exported it through Draw.io Desktop using [`scripts/drawio_export.py`](skills/drawio-diagrams/scripts/drawio_export.py). Open any `.drawio` file in Draw.io Desktop to inspect its uncompressed XML.
@@ -85,6 +96,15 @@ Most diagram generators pass nodes to an automatic layout engine and write synth
 ### Custom local presets
 
 Keep private or brand palettes out of git in `~/.config/drawio-diagrams/presets.json` or pass `--presets-file /path/to/presets.json`. Partial overrides deep-merge onto built-in presets without overwriting sibling roles. Set `DRAWIO_IGNORE_USER_PRESETS=1` for isolated builds that ignore local user presets. See [`references/presets.md`](skills/drawio-diagrams/references/presets.md).
+
+---
+
+## Data handling and security
+
+- **Local execution only.** All three scripts run offline with Python standard library modules and optional local Pillow. They make no network requests, send no telemetry, and upload no user data.
+- **Scoped file reads and writes.** Scripts write only to paths you pass on the command line and temporary sibling files during atomic export replacement. Optional home-directory reads are limited to local TTF font files for text measurement and `~/.config/drawio-diagrams/presets.json`, which `DRAWIO_IGNORE_USER_PRESETS=1` disables.
+- **Process handling on macOS.** To avoid `electron/electron#52815`, `drawio_export.py` launches `/usr/bin/open -a <draw.io.app> -g -n -W` with a per-run `--drawio-launch=<uuid>` token and `shell=False`. It queries `pgrep -u <uid>` and `ps -p <pid>` only for that exact `draw.io.app` path and token so `kqueue` can read the exit status. `os.kill` runs only on export timeout and only for that single launch token, leaving interactive Draw.io Desktop windows untouched.
+- **Pre-export safety checks.** `validate_drawio.py` flags credential patterns (`SECRET_DETECTED`) and external non-data-URI image links (`EXTERNAL_IMAGE`) before rendering.
 
 ---
 

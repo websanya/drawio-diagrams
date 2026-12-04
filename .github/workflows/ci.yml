@@ -32,20 +32,54 @@ jobs:
           uvx --from "ruff>=0.9,<1" ruff format --check skills/drawio-diagrams/scripts examples tests
           uvx --from "ruff>=0.9,<1" ruff check skills/drawio-diagrams/scripts examples tests
 
-      - name: Validate JSON and Codex openai.yaml metadata
+      - name: Validate JSON, Codex openai.yaml, plugin icon, license, and version parity
         if: matrix.python-version == '3.12'
         run: |
           python3 - <<'PY'
           import json
+          import re
+          import struct
+          import tomllib
           from pathlib import Path
 
-          for rel in (
-              ".claude-plugin/plugin.json",
-              ".claude-plugin/marketplace.json",
-              "evals/evals.json",
-          ):
-              data = json.loads(Path(rel).read_text(encoding="utf-8"))
-              assert isinstance(data, dict), f"{rel} must be a JSON object"
+          plugin = json.loads(Path(".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+          marketplace = json.loads(Path(".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+          evals = json.loads(Path("evals/evals.json").read_text(encoding="utf-8"))
+          pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+
+          assert isinstance(plugin, dict) and isinstance(marketplace, dict) and isinstance(evals, dict)
+          mp_meta = marketplace.get("metadata", {})
+          assert isinstance(mp_meta.get("description"), str) and mp_meta["description"].strip(), (
+              "marketplace.json metadata.description must be non-empty"
+          )
+
+          skill_text = Path("skills/drawio-diagrams/SKILL.md").read_text(encoding="utf-8")
+          m_ver = re.search(r'^\s+version:\s*"([^"]+)"\s*$', skill_text, re.M)
+          m_repo = re.search(r"^\s+repository:\s*(https://\S+)\s*$", skill_text, re.M)
+          assert m_ver, "SKILL.md metadata.version missing"
+          assert m_repo, "SKILL.md metadata.repository missing"
+
+          versions = {
+              "pyproject.toml": pyproject["project"]["version"],
+              "evals/evals.json": evals["version"],
+              "SKILL.md": m_ver.group(1),
+              "plugin.json": plugin["version"],
+              "marketplace.metadata": mp_meta.get("version"),
+              "marketplace.plugins[0]": marketplace["plugins"][0]["version"],
+          }
+          assert len(set(versions.values())) == 1, f"Version mismatch: {versions}"
+
+          icon_path = Path(".claude-plugin/icon.png")
+          icon_bytes = icon_path.read_bytes()
+          assert icon_bytes[:8] == b"\x89PNG\r\n\x1a\n", "icon.png is not a valid PNG"
+          assert icon_bytes[12:16] == b"IHDR", "icon.png missing IHDR chunk"
+          w, h = struct.unpack(">II", icon_bytes[16:24])
+          assert w == h and 512 <= w <= 2048, f"icon.png must be square 512..2048 px, got {w}x{h}"
+          assert len(icon_bytes) < 2 * 1024 * 1024, f"icon.png too large: {len(icon_bytes)} bytes"
+
+          root_lic = Path("LICENSE").read_bytes()
+          skill_lic = Path("skills/drawio-diagrams/LICENSE").read_bytes()
+          assert root_lic == skill_lic, "skills/drawio-diagrams/LICENSE must match root LICENSE"
 
           yaml_text = Path("skills/drawio-diagrams/agents/openai.yaml").read_text(encoding="utf-8")
           vals = {}
@@ -58,7 +92,7 @@ jobs:
           dp = vals.get("default_prompt", "")
           assert 25 <= len(sd) <= 64, f"short_description length {len(sd)} outside 25..64: {sd!r}"
           assert "$drawio-diagrams" in dp, f"default_prompt must reference $drawio-diagrams: {dp!r}"
-          print("Metadata JSON & openai.yaml OK")
+          print(f"Metadata, version ({next(iter(versions.values()))}), icon ({w}x{h}), and license OK")
           PY
 
       - name: Run unit tests (stdlib only, no Pillow installed)
