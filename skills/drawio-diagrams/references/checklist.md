@@ -1,40 +1,48 @@
-# Pre-Delivery Visual & Semantic Checklist
+# Pre-delivery visual and semantic checklist
 
 Run `python3 "<SKILL_DIR>/scripts/validate_drawio.py" --strict-warnings <file.drawio>`
-first, export via `<SKILL_DIR>/scripts/drawio_export.py`, then inspect **every rendered
-PNG/PDF visually** against this checklist before handing off.
+first, export through `<SKILL_DIR>/scripts/drawio_export.py`, and inspect every
+rendered PNG and PDF visually against this checklist before handing off.
 
-## 1. Structural & Native Compatibility
-- [ ] `validate_drawio.py` exits `0` with zero errors.
-- [ ] File is uncompressed UTF-8 XML (`compressed="false"`), `host="Electron"`, with
-      random 20-char diagram and cell ID prefixes.
-- [ ] Editable `.drawio` is saved beside exported PNG/SVG/PDF.
-- [ ] Generator script supports `--export-only` so future manual edits in desktop
-      draw.io are never overwritten.
-- [ ] Embedded images (if any) are data URIs; zero broken external paths.
+## 1. Structural and native compatibility
+- [ ] `validate_drawio.py` exits with `0` and zero errors.
+- [ ] The file is uncompressed UTF-8 XML with `compressed="false"`,
+      `host="Electron"`, and random 20-character diagram and cell ID prefixes.
+- [ ] The editable `.drawio` source sits beside exported PNG, SVG, or PDF files.
+- [ ] The generator script supports `--export-only` so future manual edits in
+      Draw.io Desktop are never overwritten.
+- [ ] Any embedded images use draw.io data URIs (`image=data:image/png,<base64>;`)
+      with no broken external paths.
 
-## 2. Routing & Geometry
-- [ ] Zero unintended edge crossings; parallel branches step cleanly in corridors.
-- [ ] All connectors are orthogonal (`rounded=1`) with pinned exit/entry ports.
-- [ ] Arrowheads match real data/control flow direction (writes, read-only pulls,
-      bidirectional exchanges, dashed returns/replies).
-- [ ] Sibling cards share consistent width/height rhythm, padding, and alignment.
-- [ ] Canvas margins feel balanced on all four sides; nothing touches the frame edge.
+## 2. Routing and geometry
+- [ ] There are no unintended edge crossings, and parallel branches step in
+      separate corridors.
+- [ ] All connectors are orthogonal with `rounded=1` and pinned exit and entry
+      ports.
+- [ ] Arrowheads match real data or control flow direction across writes,
+      read-only pulls, bidirectional exchanges, and dashed returns or replies.
+- [ ] Sibling cards share consistent width, height, padding, and alignment.
+- [ ] Canvas margins are even on all four sides, and no element touches the page
+      edge.
 
-## 3. Typography & Legibility
-- [ ] Zero clipped, truncated, or overflowing text inside any box, cylinder, or tab.
-- [ ] Zero labels colliding with lines or borders; edge labels sit on clean straight
-      segments with white backing; zone titles sit above all edges on zone fill.
-- [ ] Hierarchy is clear at actual viewing scale (page title > card title > body >
-      edge label).
-- [ ] For Russian diagrams: zero `ё`/`Ё` characters (only `е`/`Е`), natural Russian
-      phrasing without AI filler or raw jargon where humans read it.
+## 3. Typography and legibility
+- [ ] No text clips, truncates, or overflows inside any box, cylinder, or tab.
+- [ ] No label collides with a line or border; edge labels sit near straight
+      segments on white fill, and zone titles sit above all edges on zone fill.
+- [ ] Font size decreases from page title to card title, body text, and edge
+      labels at actual viewing scale.
+- [ ] Russian diagrams contain no `ё` or `Ё` characters (only `е` and `Е`) and
+      use plain Russian terms instead of raw code identifiers when non-authors
+      read the diagram.
 
-## 4. Cleanliness & Security
-- [ ] One color = one meaning across all pages; legend present when multiple line or
-      node categories appear; readable in grayscale.
-- [ ] No decorative emojis, fake status badges, gradients, drop shadows (`shadow=0`),
-      obvious captions, or "Updated / changelog" banners.
-- [ ] Zero passwords, tokens, private keys, or internal secrets in `.drawio` or exports.
-- [ ] Parent docs (Markdown / PDF / PPTX) updated and rebuilt if embedded diagrams
-      changed.
+## 4. Cleanliness and security
+- [ ] One color maps to one meaning across all pages, a legend is present when
+      multiple line or node categories appear, and the diagram stays readable in
+      grayscale.
+- [ ] There are no decorative emojis, status badges, gradients, drop shadows
+      with `shadow=0`, captions that repeat what the diagram shows, or changelog
+      banners.
+- [ ] There are no passwords, tokens, private keys, or internal credentials in
+      `.drawio` files or exports.
+- [ ] Parent documents in Markdown, PDF, or PowerPoint are updated and rebuilt
+      when embedded diagrams change.

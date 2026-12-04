@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Static XML, geometry, text-fit, and secret linter for .drawio files.
 
-Stdlib-only (uses drawio_kit.measure_text for Pillow + stdlib fallback metrics).
-Exit code 0 if no ERROR issues (or WARNING issues when --strict-warnings is set).
+Uses only the Python standard library and drawio_kit.measure_text for font
+metrics. Exits with 0 when there are no ERROR findings, or no WARNING findings
+when --strict-warnings is set.
 """
 
 from __future__ import annotations

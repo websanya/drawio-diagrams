@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Cross-platform native draw.io CLI exporter (stdlib only).
+"""Cross-platform Draw.io Desktop CLI exporter using only the Python standard library.
 
-On macOS, launches draw.io.app via Launch Services (`open -a`) with kqueue
-NOTE_EXITSTATUS tracking instead of invoking the inner Electron binary directly,
-preventing the macOS registration crash (electron/electron#52815) while
-preserving relative paths, stdout/stderr, and real exit codes.
+On macOS, launches draw.io.app via Launch Services using `open -a` with kqueue
+NOTE_EXITSTATUS tracking instead of invoking the inner Electron binary directly.
+That avoids electron/electron#52815 while keeping relative paths, stdio streams,
+and real exit codes.
 
-On headless Linux without DISPLAY/WAYLAND_DISPLAY, wraps draw.io (including
-explicit DRAWIO_BIN overrides) in `xvfb-run -a` when available.
+On headless Linux when DISPLAY and WAYLAND_DISPLAY are unset, wraps draw.io
+including explicit DRAWIO_BIN overrides in `xvfb-run -a` when available.
 
-On Windows, falls back to standard Draw.io Desktop installation paths if
-`draw.io.exe` is not on PATH.
+On Windows, checks standard Draw.io Desktop installation paths when `draw.io.exe`
+is not on PATH.
 """
 
 from __future__ import annotations

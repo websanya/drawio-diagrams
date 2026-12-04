@@ -1,103 +1,106 @@
-# Native XML, Orthogonal Routing, and Layering Rules
+# Native XML, orthogonal routing, and layering rules
 
-## 1. Native Desktop-Compatible XML
+## 1. Native desktop-compatible XML
 
-To ensure generated `.drawio` files open identically in Desktop draw.io, web
-diagrams.net, and Confluence draw.io macros without synthetic generator artifacts:
+Write `.drawio` files with these properties so they open in Draw.io Desktop, web
+diagrams.net, and Confluence macros without synthetic artifacts:
 
-- Root element: `<mxfile host="Electron" compressed="false">`
-- Diagram ID: random 20-character URL-safe string (`[A-Za-z0-9_-]{20}`), not `"page-1"`.
-- Cell IDs: one random 20-character prefix per diagram (`<prefix>-1`, `<prefix>-2`, ...)
-  matching desktop draw.io's native ID pattern (`0` and `1` remain standard root/layer
-  cells).
-- Uncompressed plain XML (`compressed="false"`): keeps git diffs readable, allows
-  `validate_drawio.py` to inspect geometry, and avoids base64/deflate corruption.
-- For Confluence uploads where native macro metadata matters, run a final pass through
+- Root element: `<mxfile host="Electron" compressed="false">`.
+- Diagram ID: a random 20-character URL-safe string matching
+  `[A-Za-z0-9_-]{20}`, not `"page-1"`.
+- Cell IDs: one random 20-character prefix per diagram (`<prefix>-1`,
+  `<prefix>-2`, and so on) matching Draw.io Desktop's ID pattern. IDs `0` and `1`
+  remain the root and default layer cells.
+- Uncompressed plain XML: set `compressed="false"` so git diffs stay readable,
+  `validate_drawio.py` can inspect geometry, and files avoid base64 or deflate
+  corruption.
+- Confluence uploads: run a final pass through
   `python3 "<SKILL_DIR>/scripts/drawio_export.py" --formats xml --uncompressed --output published.drawio <input.drawio>`
-  so draw.io itself writes the canonical XML header.
+  so Draw.io Desktop writes the canonical XML header.
 
-## 2. Strict 4-Layer Z-Order
+## 2. Four-layer z-order
 
-In draw.io XML, later `<mxCell>` elements paint on top of earlier ones. Always append
-cells in this exact order:
+In draw.io XML, later `<mxCell>` elements paint on top of earlier ones. Append
+cells in this order:
 
-1. **Background & zones:** Optional full-canvas background rect, then dashed zone
-   containers (with empty `value=""` so lines crossing the top edge never strike
-   through the zone title).
-2. **Edges (connectors):** All arrows and lifelines.
-3. **Nodes:** Boxes, cylinders, bus bars, alt-frame headers.
-4. **Labels & zone titles:** Standalone edge labels (opaque white fill) and zone
-   titles (opaque fill matching the zone's `fillColor`, centered at `y + 6`).
+1. **Background and zones.** Add any full-canvas background rectangle, then
+   dashed zone containers with `value=""` so lines crossing the top edge never
+   strike through the zone title.
+2. **Edges.** Add all connectors, arrows, and lifelines.
+3. **Nodes.** Add boxes, cylinders, bus bars, and alt-frame headers.
+4. **Labels and zone titles.** Add standalone edge labels on opaque white fill
+   and zone titles on opaque zone fill centered at `y + 6`.
 
-## 3. Orthogonal Routing Without Crossings
+## 3. Orthogonal routing without crossings
 
 - Style baseline:
   `edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;html=1;endArrow=block;endFill=1;strokeWidth=2;labelBackgroundColor=#FFFFFF;`
-- Always pin ports explicitly when multiple edges leave or enter a box:
+- Pin ports whenever multiple edges leave or enter a box:
   `exitX=...;exitY=...;exitPerimeter=0;entryX=...;entryY=...;entryPerimeter=0;`
-- Supply explicit intermediate waypoints `<Array as="points">` whenever a route turns
-  in a corridor between zones or loops around nodes. Never leave complex multi-bend
+- Supply intermediate waypoints in `<Array as="points">` whenever a route turns
+  in a corridor between zones or loops around nodes. Never leave multi-bend
   routes to draw.io's automatic router.
 
-### Parallel Fan-Out Turn Ordering (Zero Crossings)
+### Parallel fan-out turn ordering without crossings
 
-When one box connects to multiple stacked targets on the right (top-to-bottom:
-`T1`, `T2`, `T3`) via a shared vertical corridor between `x_left` and `x_right`:
+When one box connects to multiple stacked targets on the right (`T1`, `T2`, `T3`
+from top to bottom) through a vertical corridor between `x_left` and `x_right`:
 
 - Space exit ports vertically in the same order as targets (`y1 < y2 < y3`).
-- Give the **lowest/nearest-turn** branch the **leftmost** turn `x` coordinate and
-  step right as targets move upward (or reverse consistently when branching upward):
+- Give the lowest branch the leftmost turn `x` coordinate and step right as
+  targets move upward, or reverse consistently when branching upward:
   ```text
   Source ─(y1)───────────────────────┐──▶ T1 (top)
          ─(y2)─────────────────┐     │
-         ─(y3)───────────┐     └────────▶ T2 (mid)
+         ─(y3)───────────┐     └────────▶ T2 (middle)
                          └──────────────▶ T3 (bottom)
   ```
-- Keep at least `10–14px` spacing between parallel vertical or horizontal segments.
+- Keep at least 10 to 14 px spacing between parallel vertical or horizontal
+  segments.
 
-### Bus Bars for Brokers & Shared Backbones
+### Bus bars for brokers and shared backbones
 
-For Kafka, event buses, or shared gateways connected to 4+ systems:
-- Draw the broker as an elongated vertical (or horizontal) rectangle (`comp` role).
-- Connect each downstream/upstream system with a short, straight horizontal (or
-  vertical) edge directly to the matching `y` center (`CY(target)`) on the bus.
-- Never route 6 overlapping diagonal or stepped lines into a tiny square box.
+For Kafka, event buses, or shared gateways connected to four or more systems:
+- Draw the broker as an elongated vertical or horizontal rectangle with the
+  `comp` role.
+- Connect each upstream and downstream system with a short straight horizontal or
+  vertical edge to the matching center coordinate on the bus.
+- Never route six overlapping diagonal or stepped lines into a small square box.
 
-## 4. Arrow Direction & Line-Style Semantics
+## 4. Arrow direction and line-style semantics
 
-Be explicit and consistent across the entire diagram:
+Keep arrow direction consistent across the diagram:
 
-- **Write / action call (`POST`, publish, command):** Arrow points from caller to
-  target (`source → target`).
-- **Read-only fetch (`GET`, `OData`, pull):** Arrow points from **data source to
-  consumer** (direction of data flow) on DFDs; clarify in the legend ("Arrow shows
-  where data is written or an action is invoked; for read-only calls, data flows from
-  source to consumer").
-- **Bidirectional exchange (DB read/write, request/response sync):** Use
-  `startArrow=block;startFill=1;endArrow=block;endFill=1`.
-- **Dashed line (`dashed=1;dashPattern=6 4`):** Use for loop-back return paths,
-  sequence replies (`endArrow=open`), object-store/secondary APIs, or unconfirmed
-  hypotheses. Never mix dashed and solid randomly.
-- **Decision / branching:** Use an explicit fork from a shared decision/goal node
-  rather than daisy-chaining alternatives.
+- **Write or action call (`POST`, publish, command).** Point the arrow from
+  caller to target.
+- **Read-only fetch (`GET`, `OData`, pull).** On DFDs, point the arrow from data
+  source to consumer to show data flow, and state that rule in the legend.
+- **Bidirectional exchange.** For database read and write or synchronous request
+  and response pairs, set `startArrow=block;startFill=1;endArrow=block;endFill=1`.
+- **Dashed line (`dashed=1;dashPattern=6 4`).** Use dashed lines for return
+  paths, sequence replies with `endArrow=open`, secondary APIs, or unconfirmed
+  hypotheses. Never mix dashed and solid lines without a legend rule.
+- **Decision or branching.** Fork from a shared decision or goal node instead of
+  chaining alternatives sequentially.
 
-## 5. Sequence Diagrams That Stay Readable
+## 5. Readable sequence diagrams
 
-- Split long flows (> 15–20 steps or > 6–8 unrelated phases) into separate pages or
-  files per scenario so top actors do not float over empty vertical whitespace.
-- Compute actor column spacing dynamically from the widest message label spanning
-  each interval `[a, b]` plus `30px` horizontal margin.
-- Render `alt` / `else` frames behind arrows (`fillColor=none`) with a compact header
-  tab (`alt: <condition>`), and put backend processing rules in right-hand note boxes
-  anchored next to the relevant lifeline.
+- Split flows with more than 15 to 20 steps or 6 to 8 unrelated phases into
+  separate pages or files so top actors do not float over empty vertical space.
+- Compute actor column spacing from the widest message label spanning each
+  interval `[a, b]` plus 30 px horizontal margin.
+- Render `alt` and `else` frames behind arrows with `fillColor=none` and a small
+  header tab such as `alt: <condition>`. Place backend processing rules in
+  right-hand note boxes beside the relevant lifeline.
 
-## 6. Text Wrapping and Sizing
+## 6. Text wrapping and sizing
 
-- Estimate every line's width against the real TTF font (Pillow `ImageFont.truetype`
-  when available; `drawio_kit.measure_text()` fallback otherwise).
-- Leave at least `2 × spacing + 8px` horizontal slack inside boxes and `line_height`
-  `1.2–1.25` vertically.
-- For Cyrillic text, add 15–20% slack when relying on heuristic sizing because bold
-  Cyrillic letters (`Ш`, `Щ`, `Ж`, `Ю`, `Д`, `Ф`) are wider than Latin averages.
-- Prefer explicit `<br>` line breaks over unpredictable auto-wrapping so headings
-  and edge labels break at natural phrase boundaries.
+- Estimate every line width against the TTF font using Pillow
+  `ImageFont.truetype` when available, or `drawio_kit.measure_text()` otherwise.
+- Leave at least `2 * spacing + 8` px horizontal margin inside boxes and
+  `line_height` from 1.2 to 1.25 vertically.
+- For Cyrillic text, add 15 to 20 percent horizontal margin when relying on
+  heuristic sizing because bold Cyrillic letters such as `Ш`, `Щ`, `Ж`, `Ю`, `Д`,
+  and `Ф` are wider than Latin averages.
+- Use explicit `<br>` line breaks instead of automatic wrapping so headings and
+  edge labels break at natural phrase boundaries.

@@ -1,7 +1,7 @@
 [project]
 name = "drawio-diagrams"
 version = "1.0.0"
-description = "Craft-first, human-editable draw.io Agent Skill with zero-crossing orthogonal routing and native CLI export"
+description = "Human-editable draw.io Agent Skill with non-crossing orthogonal routing and native CLI export"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "websanya" }]

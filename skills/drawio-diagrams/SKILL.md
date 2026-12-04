@@ -1,100 +1,103 @@
 ---
 name: drawio-diagrams
 description: >-
-  Build clean, human-editable draw.io (.drawio) architecture, DFD, UML sequence,
-  workflow, and presentation diagrams with manual flow-based layout, zero-crossing
-  orthogonal routing, real font-metric sizing, and native draw.io CLI export
-  (including a built-in macOS Launch Services crash fix). Always emits native
-  uncompressed Electron XML with random 20-char cell and diagram IDs by default
-  so files open and edit cleanly in desktop draw.io and Confluence macros, with
-  --export-only support to preserve manual edits. Use when creating or updating
-  draw.io / diagrams.net technical diagrams, system architectures, data flows,
-  or slide visuals (also triggers on Russian requests: диаграмма, схема
-  архитектуры, схема потоков в draw.io). Do not use for physical L1/L2 site
-  network port maps, rack/RJ45 panels, or Wi-Fi site plans, or when the user
-  asks only for inline text Mermaid/PlantUML.
+  Build editable .drawio architecture, DFD, UML sequence, workflow, and
+  presentation diagrams with manual flow-based layout, non-crossing
+  orthogonal routing, TTF font-metric sizing, and native draw.io CLI export
+  with a built-in macOS Launch Services crash fix. Writes native uncompressed
+  Electron XML with random 20-character cell and diagram IDs by default so
+  files open in Draw.io Desktop and Confluence macros, with --export-only
+  support to preserve manual edits. Use when creating or updating draw.io or
+  diagrams.net technical diagrams, system architectures, data flows, or slide
+  visuals, including Russian requests: диаграмма, схема архитектуры, схема
+  потоков в draw.io. Do not use for physical L1 or L2 site network port maps,
+  rack or RJ45 panels, or Wi-Fi site plans, or when the user asks only for
+  inline Mermaid or PlantUML.
 license: MIT
 compatibility: >-
-  Python 3.10+ (standard library only; Pillow optional for exact TTF font metrics).
-  Draw.io Desktop is required only for rendering PNG, SVG, PDF, or re-saving XML.
+  Python 3.10 or newer using the standard library, with optional Pillow for
+  exact TTF font metrics. Draw.io Desktop is required only for rendering PNG,
+  SVG, or PDF files or for re-saving XML.
 metadata:
   author: websanya
   version: "1.0.0"
 ---
 
-# Draw.io Diagrams
+# Draw.io diagrams
 
-Create publication-grade, human-editable draw.io diagrams where layout, routing,
-typography, and export are deterministic and verified visually.
+Create editable draw.io diagrams with manual layout, orthogonal routing,
+font-metric text sizing, native XML export, and visual review.
 
-Throughout this guide, **`<SKILL_DIR>`** refers to the directory containing this
-`SKILL.md` file (for example `~/.agents/skills/drawio-diagrams`,
-`~/.claude/skills/drawio-diagrams`, or `~/.codex/skills/drawio-diagrams`). Always
-resolve `scripts/` relative to `<SKILL_DIR>`, not the user's project working directory.
+Throughout this guide, `<SKILL_DIR>` refers to the directory containing this
+`SKILL.md` file, such as `~/.agents/skills/drawio-diagrams`,
+`~/.claude/skills/drawio-diagrams`, or `~/.codex/skills/drawio-diagrams`.
+Resolve `scripts/` relative to `<SKILL_DIR>`, not the project working directory.
 
-## Core Invariants
+## Core invariants
 
-1. **Native editable XML by default:** Always emit uncompressed UTF-8 XML
-   (`compressed="false"`), `host="Electron"`, a random 20-char `diagram id`, and
-   random 20-char cell prefixes (`<rand20>-<n>`) rather than sequential `node1`/`e1`.
-   Files must open cleanly in desktop draw.io and Confluence draw.io macros as if
-   drawn by hand. Keep the `.drawio` source next to every export.
-2. **Manual layout over auto-layout:** Position nodes along the natural flow of
-   signal, data, or process with explicit routing corridors. Never rely on automatic
-   graph layout for final diagrams.
-3. **Zero-crossing orthogonal routing:** Use `edgeStyle=orthogonalEdgeStyle;rounded=1`,
-   explicit port anchors (`exitX/exitY/entryX/entryY`, `exitPerimeter=0;entryPerimeter=0`),
-   and explicit `<Array as="points">` waypoints. Order parallel turns so edges never
-   cross. Read [references/xml-and-routing.md](references/xml-and-routing.md) for turn
-   ordering, bus bars, and direction conventions.
-4. **Strict 4-layer z-order:** Emit cells in exact order:
-   `background & zones → edges → nodes → labels & zone titles`.
-   Edge labels sit near straight segments with opaque white fill
-   (`labelBackgroundColor=#FFFFFF`); zone titles render last on zone-colored fill
-   above all edges.
-5. **Preserve manual edits (`--export-only`):** Every generator script must support
-   `--build-only` and `--export-only`. After a human edits the `.drawio` file in
-   desktop draw.io, re-export PNG/SVG/PDF with `--export-only` without overwriting XML.
-6. **Native draw.io export only:** Always render through `<SKILL_DIR>/scripts/drawio_export.py`
-   (which launches macOS `draw.io.app` via Launch Services with real exit-status
-   tracking to avoid `electron/electron#52815`, wraps headless Linux in `xvfb-run`,
-   and auto-detects Windows `draw.io.exe`). Never substitute `rsvg-convert` or
-   third-party SVG rasterizers.
-7. **Zero secrets in shared diagrams:** Never place passwords, API tokens, private
-   keys, or sensitive credentials into shared `.drawio` files or rendered images.
+1. **Native editable XML by default.** Emit uncompressed UTF-8 XML with
+   `compressed="false"`, `host="Electron"`, a random 20-character diagram ID, and
+   random 20-character cell prefixes (`<rand20>-<n>`) instead of sequential
+   `node1` or `e1` IDs. Files open in Draw.io Desktop and Confluence macros
+   without conversion errors. Keep the `.drawio` source next to every export.
+2. **Manual layout over auto-layout.** Position nodes along the natural flow of
+   signal, data, or process with explicit routing corridors. Never rely on
+   automatic graph layout for final diagrams.
+3. **Orthogonal routing without crossings.** Use
+   `edgeStyle=orthogonalEdgeStyle;rounded=1`, pinned port anchors via `exitX`,
+   `exitY`, `entryX`, `entryY`, `exitPerimeter=0`, and `entryPerimeter=0`, and
+   explicit `<Array as="points">` waypoints. Order parallel turns so edges never
+   cross. Read [references/xml-and-routing.md](references/xml-and-routing.md) for
+   turn ordering, bus bars, and direction rules.
+4. **Four-layer z-order.** Emit cells in exact order: background and zones, then
+   edges, then nodes, then labels and zone titles. Place edge labels near
+   straight segments with `labelBackgroundColor=#FFFFFF`. Render zone titles last
+   on zone-colored fill above all edges.
+5. **Preserve manual edits with `--export-only`.** Every generator script must
+   support `--build-only` and `--export-only`. After a human edits the `.drawio`
+   file in Draw.io Desktop, run `--export-only` to render PNG, SVG, or PDF
+   without overwriting XML.
+6. **Native draw.io export only.** Render through
+   `<SKILL_DIR>/scripts/drawio_export.py`. It launches macOS `draw.io.app` via
+   Launch Services with `kqueue` exit-status tracking to avoid
+   `electron/electron#52815`, wraps headless Linux in `xvfb-run`, and locates
+   Windows `draw.io.exe`. Never use `rsvg-convert` or third-party SVG rasterizers.
+7. **No secrets in shared diagrams.** Never place passwords, API tokens, or
+   private keys in `.drawio` files or rendered images.
 
 ## Workflow
 
-### Step 1: Select a Preset and Canvas
+### Step 1. Select a preset and canvas
 
-Default preset when none is specified: **`pastel-technical`** (Arial, 5 pastel
-semantic roles, `800px` vertical guide or wide landscape map, `shadow=0`).
+Use `pastel-technical` when the user specifies no preset. It sets Arial, five
+pastel roles, an 800 px vertical page or a 1320 px wide map, and `shadow=0`.
 
-For alternative presets (`architecture-classic` for DFD/UML/wiki, `slide-clean` for
-presentations) or custom local overrides (`~/.config/drawio-diagrams/presets.json`
-or `--presets-file`), read [references/presets.md](references/presets.md).
+Read [references/presets.md](references/presets.md) for `architecture-classic`,
+`slide-clean`, and local overrides via `~/.config/drawio-diagrams/presets.json`
+or `--presets-file`.
 
-### Step 2: Design Flow, Corridors, and Split Strategy
+### Step 2. Design flow, corridors, and split strategy
 
-- Lay out nodes left-to-right or top-to-bottom along the primary flow.
-- Keep consistent grid increments (`4px` or `10px`), equal padding inside sibling
-  cards, and aligned baselines across columns/rows.
-- For tall UML sequence diagrams, split by scenario/event into separate pages or
-  files instead of one giant sheet with empty lifelines; widen actor gaps to fit the
-  widest message label (compose actors, lifelines, `alt`/`else` frames, and notes
-  from `box()`, `edge()`, `zone()`, and `text()`).
-- Keep one color = one meaning across every page in a set, reinforce link types with
-  text or dash patterns for grayscale readability, and include a compact legend when
-  multiple line/node categories appear.
+- Lay out nodes left to right or top to bottom along the primary flow.
+- Keep 4 px or 10 px grid increments, equal padding inside sibling cards, and
+  aligned baselines across columns and rows.
+- Split tall UML sequence diagrams by scenario or event into separate pages or
+  files instead of one giant sheet with empty lifelines. Widen actor gaps to fit
+  the widest message label, and build actors, lifelines, `alt` and `else` frames,
+  and notes from `box()`, `edge()`, `zone()`, and `text()`.
+- Keep one color for one meaning across every page in a set, distinguish link
+  types with text or dash patterns for grayscale readability, and include a
+  legend when multiple line or node categories appear.
 
-### Step 3: Build with `<SKILL_DIR>/scripts/drawio_kit.py`
+### Step 3. Build with `<SKILL_DIR>/scripts/drawio_kit.py`
 
-Write a concise project build script that locates `<SKILL_DIR>/scripts` portably and
-uses `run_build_cli(...)` (stdlib-only; automatically uses Pillow TTF metrics if
-installed and falls back to calibrated built-in glyph widths otherwise).
+Write a project build script that locates `<SKILL_DIR>/scripts` and calls
+`run_build_cli(...)`. It uses only the Python standard library, reads Pillow TTF
+metrics when Pillow is installed, and falls back to built-in glyph widths
+otherwise.
 
-Note that `run_build_cli` invokes `build_fn(presets_file: Path | None) -> DiagramBook`
-with a single `Path | None` argument (from `--presets-file`):
+`run_build_cli` invokes `build_fn(presets_file: Path | None) -> DiagramBook` with
+a single `Path | None` argument from `--presets-file`:
 
 ```python
 import os
@@ -130,67 +133,67 @@ if __name__ == "__main__":
 ```
 
 - `run_build_cli(...)` provides `--build-only`, `--export-only`, `--pages`,
-  `--formats`, `--scale`, `--border`, `--theme`, `--embed-diagram` /
-  `--no-embed-diagram`, `--check-no-yo`, `--strict-warnings`, and `--presets-file`.
-- If a node embeds an icon/image, inline it as a draw.io data URI via
-  `extra="shape=image;image=data:image/png,<base64_payload>;"` (omit `;base64`,
-  because `;` separates draw.io style pairs) so `.drawio` stays self-contained.
+  `--formats`, `--scale`, `--border`, `--theme`, `--embed-diagram`,
+  `--no-embed-diagram`, `--check-no-yo`, `--strict-warnings`, and
+  `--presets-file`.
+- To embed an icon or image in a node, pass a draw.io data URI via
+  `extra="shape=image;image=data:image/png,<base64_payload>;"`. Omit `;base64`
+  because semicolons separate draw.io style pairs.
 
-### Step 4: Validate Before Export
+### Step 4. Validate before export
 
-Run the static XML, geometry, overlap, text-fit, and secret linter on every `.drawio`:
+Run the static XML, geometry, overlap, text-fit, and secret linter on every
+`.drawio` file:
 
 ```bash
 python3 "<SKILL_DIR>/scripts/validate_drawio.py" --strict-warnings path/to/diagram.drawio
-# Add --check-no-yo for Russian/Cyrillic diagrams
+# Add --check-no-yo for Russian and Cyrillic diagrams
 ```
 
-Fix every reported error (duplicate IDs, dangling edges, clipped text, out-of-bounds
-cells, overlapping sibling nodes, leaked secret patterns) until exit code is `0`.
+Fix every reported error until the exit code is `0`.
 
-### Step 5: Export with `<SKILL_DIR>/scripts/drawio_export.py`
+### Step 5. Export with `<SKILL_DIR>/scripts/drawio_export.py`
 
-Export using the native draw.io CLI wrapper (or directly via your project script's
-`run_build_cli` / `--export-only`):
+Export through the native draw.io CLI wrapper, or through your project script's
+`run_build_cli` and `--export-only`:
 
 ```bash
-# Documentation: @2x PNG + embedded-diagram SVG for every page
+# Documentation: 2x PNG and embedded-diagram SVG for every page
 python3 "<SKILL_DIR>/scripts/drawio_export.py" path/to/diagram.drawio \
   --out-dir path/to/diagrams --all-pages --formats png,svg --scale 2 --border 15 --embed-diagram
 
-# Presentation slides: @3x PNG with embedded draw.io data, zero border
+# Presentation slides: 3x PNG with embedded draw.io data and zero border
 python3 "<SKILL_DIR>/scripts/drawio_export.py" path/to/slides.drawio \
   --out-dir path/to/slides-png --all-pages --formats png --scale 3 --border 0 --embed-diagram
 
-# Confluence / external upload: re-save uncompressed XML through draw.io itself
+# Confluence upload: re-save uncompressed XML through Draw.io Desktop
 python3 "<SKILL_DIR>/scripts/drawio_export.py" path/to/diagram.drawio \
   --output path/to/published.drawio --formats xml --uncompressed
 ```
 
-To open a diagram interactively in desktop draw.io on macOS: `open -a draw.io <file>`.
+To open a diagram in Draw.io Desktop on macOS, run `open -a draw.io <file>`.
 
-### Step 6: Visually Inspect and Sync
+### Step 6. Inspect visually and sync
 
-1. **Always inspect every exported PNG/PDF visually** before reporting done. XML
-   passing validation does not guarantee clean line wraps or balanced whitespace.
-   Use [references/checklist.md](references/checklist.md).
-2. **Design review for high-stakes deliverables:** For client architecture docs,
-   conference decks, or printouts, run an independent visual review on the rendered
-   PNGs.
-3. **Keep artifacts in sync:** When facts, topology, or copy change in docs or code,
-   update `.drawio`, re-export PNG/SVG, and rebuild any parent PDF/PPTX in the same
-   task.
+1. **Inspect every exported PNG and PDF visually before finishing.** Passing XML
+   validation does not guarantee readable line wraps or even whitespace. Follow
+   [references/checklist.md](references/checklist.md).
+2. **Independent design review.** For client architecture documents, conference
+   decks, or printouts, run an independent visual review on the rendered PNGs.
+3. **Keep artifacts in sync.** When facts, topology, or copy change in
+   documentation or code, update `.drawio`, re-export PNG and SVG, and rebuild
+   any parent PDF or PowerPoint file in the same task.
 
-## Copy, Anti-Slop, and Russian/Cyrillic Rules
+## Copy, anti-slop, and Russian rules
 
-- Write short, factual labels without filler, decorative badges, emojis, gradients,
-  or drop shadows (`shadow=0`). Never add captions explaining what the diagram
-  already visibly shows, and never put "Updated / v2 changelog" banners on diagrams.
-- Prefer reader-friendly terminology over raw internal identifiers when non-authors
-  will read the diagram.
-- **Russian / Cyrillic diagrams:**
-  - Always use `е` / `Е` instead of `ё` / `Ё` across all titles, nodes, edge labels,
-    and legends (unless the user explicitly requests `ё`).
-  - Avoid excessive em-dashes; prefer concise noun phrases or a plain hyphen/colon.
-  - Reserve +15–20% horizontal margin for wide Cyrillic glyphs (`Ш`, `Щ`, `Ж`, `Ю`,
-    `М`) when estimating box widths.
+- Write short, factual labels without filler, decorative badges, emojis,
+  gradients, or drop shadows (`shadow=0`). Never add captions that repeat what
+  the diagram already shows, and never put changelog banners on diagrams.
+- Use plain terms instead of raw internal identifiers when non-authors will read
+  the diagram.
+- **Russian and Cyrillic diagrams.**
+  - Use `е` and `Е` instead of `ё` and `Ё` across titles, nodes, edge labels, and
+    legends, unless the user requests that spelling.
+  - Avoid em dashes; use short noun phrases or a colon.
+  - Reserve 15 to 20 percent extra horizontal margin for wide Cyrillic glyphs
+    such as `Ш`, `Щ`, `Ж`, `Ю`, and `М` when estimating box widths.

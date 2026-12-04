@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Stdlib-first builder for human-editable, native-looking draw.io XML diagrams.
+"""Standard-library builder for editable, desktop-compatible draw.io XML diagrams.
 
 Key guarantees:
-- Native Electron XML: host="Electron", compressed="false", random 20-char
-  diagram ID and cell ID prefixes (<rand20>-<n>).
-- Strict 4-layer z-order: background/zones -> edges -> nodes -> labels/zone titles.
-- Real TTF text metrics via Pillow when available, with a calibrated stdlib
-  fallback (including Cyrillic width factors and Montserrat fallback scaling)
-  when Pillow or the exact TTF is not installed.
+- Native Electron XML with host="Electron", compressed="false", random
+  20-character diagram IDs, and cell ID prefixes (<rand20>-<n>).
+- Four-layer z-order: background and zones, legend frames, edges, nodes, then
+  labels and zone titles.
+- TTF text metrics via Pillow when available, falling back to built-in Cyrillic
+  and Montserrat fallback widths when Pillow or the exact TTF is not installed.
 - Reusable build CLI supporting --build-only, --export-only, --pages,
-  --embed-diagram/--no-embed-diagram, and --check-no-yo so manual edits
-  in desktop draw.io are never overwritten on re-export.
+  --embed-diagram, --no-embed-diagram, and --check-no-yo so manual edits in
+  Draw.io Desktop are not overwritten on re-export.
 """
 
 from __future__ import annotations

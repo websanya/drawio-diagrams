@@ -6,21 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.0.0] - 2026-12-04
 
-First stable release of the `drawio-diagrams` Agent Skill, verified across Python 3.10–3.13 (stdlib-only and with Pillow) and live macOS Draw.io Desktop CLI exports (`PNG`, `SVG`, `PDF`, `XML`).
+This is the first stable release of the `drawio-diagrams` Agent Skill. Tests pass across Python 3.10 to 3.13 with standard library modules and with Pillow, and macOS Draw.io Desktop exports produce PNG, SVG, PDF, and XML outputs.
 
 ### Highlights
 
-- **Cross-agent Agent Skill package (`skills/drawio-diagrams/`):**
-  - Spec-compliant `SKILL.md` (verified with `skills-ref`), progressive-disclosure references (`references/presets.md`, `references/xml-and-routing.md`, `references/checklist.md`), Codex metadata (`agents/openai.yaml`), Claude Code plugin/marketplace manifests (`.claude-plugin/`), and trigger + behavioral evals (`evals/evals.json`).
-  - Portable `<SKILL_DIR>` path resolution for global installs (`npx skills add websanya/drawio-diagrams -g` and `/plugin install`) and complete `run_build_cli` scaffolding.
-- **Native editable XML builder (`scripts/drawio_kit.py`, stdlib-only):**
-  - Always emits uncompressed UTF-8 native Electron XML (`host="Electron"`, `compressed="false"`) with random 20-character diagram IDs and cell ID prefixes (`<rand20>-<n>`) for seamless desktop draw.io and Confluence editing.
-  - Strict 4-layer z-order (`zones → legend frames → edges → nodes → labels & zone titles`), 3 sanitized built-in presets (`pastel-technical`, `architecture-classic`, `slide-clean`), deep-merged local/project overrides (`~/.config/drawio-diagrams/presets.json` or `--presets-file`), Pillow TTF metrics with calibrated stdlib + Cyrillic + `Montserrat → Arial` fallback scaling, and `run_build_cli` with `--build-only`, `--export-only`, `--pages`, `--embed-diagram`/`--no-embed-diagram`, and `--check-no-yo`.
-- **Static XML, geometry, typography & secret linter (`scripts/validate_drawio.py`):**
-  - Validates XML structure, native IDs, edge endpoints, numeric geometry, canvas bounds, sibling node overlaps (ignoring `relative="1"` child ports and `container=1`/`swimlane=1` frames), HTML `<font>`/`<b>`/`<i>` text fit with additive mxGraph padding, embedded data-URI images (including broken `;base64,` detection), Russian `ё`/`Ё` typography (`--check-no-yo`), and accidental secret leaks without false positives on auth architecture labels.
-- **Crash-proof cross-platform native CLI exporter (`scripts/drawio_export.py`):**
-  - macOS Launch Services (`open -a ... -W`) wrapper with `kqueue` `NOTE_EXITSTATUS` tracking and timed-out process cleanup to avoid `electron/electron#52815`.
-  - Automatic headless Linux `xvfb-run -a` wrapping (including `DRAWIO_BIN`), standard Windows `draw.io.exe` auto-detection, unified `--embed-diagram` across PNG/SVG/PDF, `--crop` for PDF, single-shot multi-page XML export, and atomic file replacement via temporary sibling files.
-- **Showcase examples & CI:**
-  - Three reproducible, visually verified showcase diagrams in `examples/` (`event-pipeline`, `architecture-dfd`, `slide-workflow`) with both `.drawio` sources and rendered `.png` previews.
-  - 25 unit tests (`tests/`) and GitHub Actions CI matrix across Python `3.10`, `3.12` (stdlib + Pillow + `ruff` + `skills-ref` + metadata validation), and `3.13`.
+- **Agent Skill package in `skills/drawio-diagrams/`.**
+  - Includes a `SKILL.md` validated by `skills-ref`, reference guides in `references/presets.md`, `references/xml-and-routing.md`, and `references/checklist.md`, Codex metadata in `agents/openai.yaml`, Claude Code manifests in `.claude-plugin/`, and trigger and behavioral evals in `evals/evals.json`.
+  - Resolves scripts relative to `<SKILL_DIR>` for global installs via `npx skills add websanya/drawio-diagrams -g` or `/plugin install`, and provides the `run_build_cli` helper.
+- **Standard-library XML builder in `scripts/drawio_kit.py`.**
+  - Writes uncompressed UTF-8 native Electron XML with `host="Electron"`, `compressed="false"`, and random 20-character diagram and cell ID prefixes for Draw.io Desktop and Confluence editing.
+  - Orders cells in four layers from zones to legend frames, edges, nodes, and labels. Includes the `pastel-technical`, `architecture-classic`, and `slide-clean` presets, deep-merged local overrides, Pillow TTF metrics with Cyrillic and Montserrat fallback scaling, and `run_build_cli` flags including `--build-only`, `--export-only`, `--pages`, `--embed-diagram`, `--no-embed-diagram`, and `--check-no-yo`.
+- **Static diagram linter in `scripts/validate_drawio.py`.**
+  - Checks XML structure, native IDs, edge endpoints, numeric geometry, canvas bounds, sibling node overlaps excluding `relative="1"` ports and containers, HTML text fit with additive mxGraph padding, embedded data-URI images including broken `;base64,` prefixes, Russian `--check-no-yo` rules, and secret patterns without flagging auth architecture labels.
+- **Cross-platform CLI exporter in `scripts/drawio_export.py`.**
+  - Wraps macOS Launch Services via `open -a ... -W` with `kqueue` `NOTE_EXITSTATUS` tracking and timed-out process cleanup to avoid `electron/electron#52815`.
+  - Wraps headless Linux runs including `DRAWIO_BIN` in `xvfb-run -a`, locates `draw.io.exe` on Windows, supports `--embed-diagram` on PNG, SVG, and PDF, supports `--crop` on PDF, exports multi-page XML in one call, and replaces output files through temporary sibling files.
+- **Examples and CI.**
+  - Adds three reproducible example diagrams in `examples/` (`event-pipeline`, `architecture-dfd`, and `slide-workflow`) with `.drawio` sources and rendered `.png` files.
+  - Adds 25 unit tests in `tests/` and a GitHub Actions matrix across Python `3.10`, `3.12`, and `3.13`, running standard-library tests, Pillow tests, `ruff`, `skills-ref`, and metadata checks.
