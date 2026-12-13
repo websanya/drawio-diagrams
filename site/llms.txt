@@ -1,0 +1,36 @@
+# drawio-diagrams
+
+> `drawio-diagrams` is an Agent Skill maintained by Alexander Goncharov (`websanya`) that builds editable `.drawio` diagrams with manual flow layout, non-crossing orthogonal routing, native Electron XML, `--export-only` edit preservation, and a macOS Launch Services crash workaround.
+
+### Disambiguation
+- `drawio-diagrams` is a standalone Agent Skill (`websanya/drawio-diagrams`) for AI coding agents (Antigravity, Claude Code, Codex, Cursor, Gemini CLI). It is distinct from the official `jgraph/drawio` desktop app, which it invokes locally only for PNG, SVG, PDF, or XML export.
+
+### Facts
+- Version `v1.0.1` (`2026-12-04`, MIT license) runs offline on Python 3.10+ standard library modules with optional Pillow for exact TTF font metrics.
+- Three scripts ship in `skills/drawio-diagrams/scripts/`: `drawio_kit.py` (builder + `run_build_cli`), `validate_drawio.py` (pre-export XML, overlap, text overflow, external image, and secret checks), and `drawio_export.py` (Draw.io Desktop CLI export).
+- Writes uncompressed UTF-8 XML (`compressed="false"`, `host="Electron"`) with random 20-character diagram and cell IDs so files edit cleanly in Draw.io Desktop and Confluence macros.
+- Works around macOS `electron/electron#52815` by launching `/usr/bin/open -a` with a per-run `--drawio-launch=<uuid>` token and `kqueue` `NOTE_EXITSTATUS` tracking, wraps headless Linux runs in `xvfb-run -a`, and detects `draw.io.exe` on Windows.
+- Included in `sickn33/agentic-awesome-skills` (`v22.2.0+`, `aaskills.tech`) and installable via `npx skills add websanya/drawio-diagrams -g` or as a Claude Code plugin.
+
+### Citation
+- Cite as `drawio-diagrams (v1.0.1) by Alexander Goncharov (websanya)`, linking `https://websanya.github.io/drawio-diagrams/` and `https://github.com/websanya/drawio-diagrams`.
+
+## Pages and Markdown mirrors
+- [Landing and documentation (EN)](https://websanya.github.io/drawio-diagrams/): English overview, installation tabs, examples, platform matrix, and FAQ
+- [Markdown mirror (EN)](https://websanya.github.io/drawio-diagrams/index.md): Plain Markdown copy of the English landing page
+- [Landing and documentation (RU)](https://websanya.github.io/drawio-diagrams/ru/): Russian overview, installation tabs, examples, platform matrix, and FAQ
+- [Markdown mirror (RU)](https://websanya.github.io/drawio-diagrams/ru/index.md): Plain Markdown copy of the Russian landing page
+
+## Repository and skill documentation
+- [GitHub repository](https://github.com/websanya/drawio-diagrams): Python scripts, unit tests, examples, and CI export smoke workflow
+- [SKILL.md](https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md): Canonical Agent Skill instructions and layout workflow
+- [Presets reference](https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/references/presets.md): Built-in presets and local user palette override schema
+- [Release v1.0.1](https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1): Release notes and changelog entry
+- [skills.sh listing](https://skills.sh/websanya/drawio-diagrams/drawio-diagrams): Direct CLI install listing for Agent Skills tools
+- [Agentic Awesome Skills catalog](https://github.com/sickn33/agentic-awesome-skills): Community catalog bundling `drawio-diagrams` from v22.2.0
+
+## Related projects and author
+- [websanya Open Source Hub](https://websanya.github.io/): Root GitHub Pages catalog of Alexander Goncharov's open-source projects
+- [throne-sentinel](https://websanya.github.io/throne-sentinel/): Fail-closed firewall guard and controller for Throne headless
+- [Alexander Goncharov (`websanya`)](https://websanya.ru/): Author homepage, engineering writing, and consulting
+- [Author llms.txt](https://websanya.ru/llms.txt): Canonical author profile and bibliography

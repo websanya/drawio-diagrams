@@ -1,18 +1,30 @@
 # drawio-diagrams
 
 [![CI](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml)
+[![Export Smoke](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml/badge.svg)](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/drawio-diagrams)](https://github.com/websanya/drawio-diagrams/releases/latest)
 
 `drawio-diagrams` builds editable `.drawio` diagrams for AI coding agents with non-crossing orthogonal routing. It writes uncompressed Electron XML with random 20-character IDs, supports `--export-only` to keep manual edits, and avoids the macOS Launch Services crash.
 
-It works across Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and any agent that implements the [Agent Skills](https://agentskills.io) standard.
+It works across Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and any agent that implements the [Agent Skills](https://agentskills.io) standard. Included in [Agentic Awesome Skills](https://github.com/sickn33/agentic-awesome-skills) (`v22.2.0+`, [aaskills.tech](https://aaskills.tech/)).
+
+Project page: [English](https://websanya.github.io/drawio-diagrams/) | [Русский](https://websanya.github.io/drawio-diagrams/ru/) | [llms.txt](https://websanya.github.io/drawio-diagrams/llms.txt)
 
 ---
 
 ## Install
 
+Install directly from this repository via `skills.sh`:
+
 ```bash
 npx skills add websanya/drawio-diagrams -g
+```
+
+Install the audited copy bundled in [Agentic Awesome Skills](https://github.com/sickn33/agentic-awesome-skills):
+
+```bash
+npx agentic-awesome-skills --claude --skills drawio-diagrams
+# Replace --claude with --antigravity, --codex, --cursor, or --gemini
 ```
 
 Install it as a Claude Code plugin:

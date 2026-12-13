@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light" data-asset-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>drawio-diagrams для редактируемых схем .drawio в агентах</title>
+  <meta name="description" content="Навык для ИИ-агентов по сборке схем .drawio без пересечений. Нативный Electron XML, сохранение правок через --export-only и обход краша macOS.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4ede0" id="meta-theme-color">
+
+  <link rel="canonical" href="https://websanya.github.io/drawio-diagrams/ru/">
+  <link rel="alternate" hreflang="en" href="https://websanya.github.io/drawio-diagrams/">
+  <link rel="alternate" hreflang="ru" href="https://websanya.github.io/drawio-diagrams/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://websanya.github.io/drawio-diagrams/">
+  <link rel="alternate" type="text/markdown" href="https://websanya.github.io/drawio-diagrams/ru/index.md">
+  <link rel="me" href="https://websanya.ru/">
+  <link rel="me" href="https://github.com/websanya">
+  <link rel="me" href="https://t.me/websanya">
+  <link rel="me" href="https://habr.com/ru/users/websanya/">
+  <link rel="me" href="https://contacts.usetech.ru/websanya/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="websanya Open Source">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="drawio-diagrams для редактируемых схем .drawio в агентах">
+  <meta property="og:description" content="Навык для ИИ-агентов по сборке схем .drawio без пересечений. Нативный Electron XML, сохранение правок через --export-only и обход краша macOS.">
+  <meta property="og:url" content="https://websanya.github.io/drawio-diagrams/ru/">
+  <meta property="og:image" content="https://websanya.github.io/drawio-diagrams/og-image-ru.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Превью навыка drawio-diagrams со схемой потоков данных сервиса">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="drawio-diagrams для редактируемых схем .drawio в агентах">
+  <meta name="twitter:description" content="Навык для ИИ-агентов по сборке схем .drawio без пересечений. Нативный Electron XML, сохранение правок через --export-only и обход краша macOS.">
+  <meta name="twitter:image" content="https://websanya.github.io/drawio-diagrams/og-image-ru.png">
+  <meta name="twitter:image:alt" content="Превью навыка drawio-diagrams со схемой потоков данных сервиса">
+
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <link rel="preload" as="image" href="../assets/architecture-dfd.webp" fetchpriority="high">
+
+  <script src="../theme-init.js"></script>
+  <link rel="stylesheet" href="../styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117",
+      "name": "Александр Гончаров",
+      "alternateName": [
+        "websanya",
+        "Alexander Goncharov",
+        "Вебсаня"
+      ],
+      "url": "https://websanya.ru/",
+      "sameAs": [
+        "https://github.com/websanya",
+        "https://t.me/websanya",
+        "https://habr.com/ru/users/websanya/",
+        "https://contacts.usetech.ru/websanya/"
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://websanya.github.io/drawio-diagrams/ru/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Открытые проекты websanya",
+          "item": "https://websanya.github.io/ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "drawio-diagrams",
+          "item": "https://websanya.github.io/drawio-diagrams/ru/"
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://websanya.github.io/drawio-diagrams/ru/#webpage",
+      "url": "https://websanya.github.io/drawio-diagrams/ru/",
+      "name": "drawio-diagrams для редактируемых схем .drawio в агентах",
+      "description": "Навык для ИИ-агентов по сборке схем .drawio без пересечений. Нативный Electron XML, сохранение правок через --export-only и обход краша macOS.",
+      "inLanguage": "ru",
+      "isPartOf": {
+        "@id": "https://websanya.github.io/#website"
+      },
+      "breadcrumb": {
+        "@id": "https://websanya.github.io/drawio-diagrams/ru/#breadcrumb"
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      },
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "relatedLink": [
+        "https://websanya.github.io/throne-sentinel/ru/",
+        "https://aaskills.tech/",
+        "https://websanya.ru/"
+      ],
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://websanya.github.io/drawio-diagrams/og-image-ru.png",
+        "width": 1200,
+        "height": 630
+      },
+      "mainEntity": {
+        "@id": "https://websanya.github.io/drawio-diagrams/#software"
+      }
+    },
+    {
+      "@type": [
+        "SoftwareApplication",
+        "SoftwareSourceCode"
+      ],
+      "@id": "https://websanya.github.io/drawio-diagrams/#software",
+      "name": "drawio-diagrams",
+      "description": "Навык для ИИ-агентов по сборке схем .drawio без пересечений. Нативный Electron XML, сохранение правок через --export-only и обход краша macOS.",
+      "url": "https://websanya.github.io/drawio-diagrams/ru/",
+      "codeRepository": "https://github.com/websanya/drawio-diagrams",
+      "programmingLanguage": "Python",
+      "operatingSystem": "macOS, Linux, Windows",
+      "applicationCategory": "DeveloperApplication",
+      "softwareVersion": "1.0.1",
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "license": "https://opensource.org/license/mit",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1",
+      "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
+      "softwareRequirements": "Стандартная библиотека Python 3.10+. Опционально Pillow для точных метрик TTF и Draw.io Desktop для экспорта PNG, SVG и PDF.",
+      "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
+      "featureList": [
+        "Ручная раскладка по потоку и ортогональная маршрутизация без пересечений с привязанными портами",
+        "Нативный несжатый Electron XML со случайными 20-символьными ID диаграмм и ячеек",
+        "Встроенный CLI с --build-only, --export-only и --pages для сохранения ручных правок",
+        "Обертка Launch Services и kqueue на macOS в обход бага electron/electron#52815",
+        "Автоматический запуск через xvfb-run на headless Linux и в CI",
+        "Валидатор XML до экспорта для ID, геометрии, наложений, текста, внешних картинок и секретов",
+        "Локальная работа без сети и поддержка личных пресетов (~/.config/drawio-diagrams/presets.json)"
+      ],
+      "screenshot": {
+        "@type": "ImageObject",
+        "url": "https://websanya.github.io/drawio-diagrams/assets/architecture-dfd.webp",
+        "width": 1440,
+        "height": 727
+      },
+      "author": {
+        "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://websanya.github.io/drawio-diagrams/ru/#faq",
+      "inLanguage": "ru",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Зачем на macOS нужны open -a и kqueue вместо прямого запуска бинарника?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Прямой вызов /Applications/draw.io.app/Contents/MacOS/draw.io --export на macOS падает при регистрации в Launch Services (electron/electron#52815). Запуск через /usr/bin/open -a с уникальным токеном --drawio-launch=<uuid> и отслеживание этого PID через kqueue обходят падение и не трогают открытые окна Draw.io."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как флаг --export-only сохраняет ручные правки из Draw.io Desktop?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Скрипт на базе run_build_cli при --export-only пропускает генерацию XML. drawio_export.py берет текущий файл .drawio с диска и атомарно обновляет PNG, SVG или PDF."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Обязательно ли ставить Pillow и Draw.io Desktop?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Для сборки и валидации XML достаточно стандартной библиотеки Python 3.10+. Pillow нужен, если хотите точный замер ширин шрифтов TTF вместо встроенной оценки, а Draw.io Desktop требуется только для рендера PNG, SVG или PDF."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как хранить корпоративную палитру вне Git?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Сложите переопределения в ~/.config/drawio-diagrams/presets.json или передайте --presets-file. Частичный конфиг объединяется со встроенным пресетом без потери соседних ролей, а DRAWIO_IGNORE_USER_PRESETS=1 отключает локальные настройки в CI."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <img src="../favicon.svg" alt="" width="24" height="24">
+        <span>drawio-diagrams</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+          <a href="#scripts">Скрипты</a>
+          <a href="#install">Установка</a>
+          <a href="#examples">Примеры</a>
+          <a href="#platforms">Платформы</a>
+          <a href="#faq">Вопросы</a>
+      </nav>
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="Language">
+          <a class="seg-btn" href="../" hreflang="en" lang="en">EN</a>
+          <a class="seg-btn" href="./" hreflang="ru" lang="ru" aria-current="page">RU</a>
+        </div>
+        <div class="segmented" role="group" aria-label="Theme">
+          <button type="button" class="seg-btn" data-theme-choice="system" aria-pressed="true">Авто</button>
+          <button type="button" class="seg-btn" data-theme-choice="light" aria-pressed="false">Светлая</button>
+          <button type="button" class="seg-btn" data-theme-choice="dark" aria-pressed="false">Темная</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="https://websanya.github.io/ru/">Открытые проекты websanya</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">drawio-diagrams</span>
+      </nav>
+
+      <section class="hero">
+        <span class="eyebrow">v1.0.1 · Навык для агентов · MIT</span>
+        <h1>Редактируемые схемы .drawio без пересечений линий</h1>
+        <p class="lead">drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, несжатый Electron XML со случайными 20-символьными ID, режим --export-only для сохранения ручных правок и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI.</p>
+        <div class="pill-row">
+          <span class="pill pill-jade">Только Python stdlib</span>
+          <span class="pill">Нативный Electron XML</span>
+          <span class="pill">В каталоге Agentic Awesome Skills</span>
+          <span class="pill">macOS / Linux / Windows</span>
+        </div>
+        <div class="hero-links">
+          <a class="btn btn-primary" href="#install">Установить навык</a>
+          <a class="btn" href="https://github.com/websanya/drawio-diagrams">Репозиторий GitHub</a>
+          <a class="btn" href="https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md">Открыть SKILL.md</a>
+        </div>
+        <figure class="hero-figure">
+          <img src="../assets/architecture-dfd.webp" alt="Архитектурная схема потоков данных, собранная в drawio-diagrams с ортогональной маршрутизацией без пересечений" width="1440" height="727" fetchpriority="high">
+          <figcaption>Схема собрана через drawio_kit.py в пресете architecture-classic, проверена validate_drawio.py и выгружена через Draw.io Desktop.</figcaption>
+        </figure>
+      </section>
+
+      <section id="scripts">
+        <h2>Три скрипта на стандартной библиотеке</h2>
+        <p class="section-intro">Все скрипты работают локально на Python 3.10+ без сетевых запросов. Pillow нужен только для точного расчета ширин TTF-шрифтов, а Draw.io Desktop требуется лишь при экспорте в PNG, SVG или PDF.</p>
+        <div class="card-grid">
+        <article class="card">
+          <span class="card-tag">Генератор</span>
+          <h3><code>drawio_kit.py</code></h3>
+          <p>Пишет несжатый UTF-8 XML с compressed=&quot;false&quot; и host=&quot;Electron&quot; по четырем слоям (зоны, связи, узлы, подписи). Включает три пресета (pastel-technical, architecture-classic, slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.</p>
+        </article>
+        <article class="card">
+          <span class="card-tag">Валидатор</span>
+          <h3><code>validate_drawio.py</code></h3>
+          <p>Ловит дубли ID, висячие стрелки, битую геометрию, выход за границы холста, наложения карточек, переполнение текста, внешние картинки и шаблоны секретов. Поддерживает --strict-warnings, --check-no-yo и --json.</p>
+        </article>
+        <article class="card">
+          <span class="card-tag">Экспортер</span>
+          <h3><code>drawio_export.py</code></h3>
+          <p>Выгружает PNG, SVG, PDF и XML через Draw.io Desktop. На macOS запускает приложение через open -a и kqueue NOTE_EXITSTATUS в обход electron/electron#52815, на headless Linux оборачивает запуск в xvfb-run, на Windows ищет draw.io.exe и подменяет файлы атомарно.</p>
+        </article>
+        </div>
+      </section>
+
+      <section id="install">
+        <h2>Установка в агент</h2>
+        <p class="section-intro">Установите напрямую из GitHub через skills.sh, возьмите проверенную копию из каталога Agentic Awesome Skills (v22.2.0+) или подключите как плагин Claude Code.</p>
+        <div class="panel">
+          <div class="tablist" role="tablist" aria-label="Установка в агент" hidden>
+          <button type="button" class="tab-btn" role="tab" id="tab-skills" aria-controls="panel-skills" aria-selected="true" tabindex="0">skills.sh (CLI)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-aaskills" aria-controls="panel-aaskills" aria-selected="false" tabindex="-1">Agentic Awesome Skills</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="false" tabindex="-1">Плагин Claude Code</button>
+          </div>
+        <div class="tab-panel" role="tabpanel" id="panel-skills" aria-labelledby="tab-skills">
+          <div class="code-block">
+            <div class="code-bar">
+              <span>skills.sh (CLI)</span>
+              <button type="button" class="copy-btn" data-copy-target="code-install-skills">Копировать</button>
+            </div>
+            <pre><code id="code-install-skills">npx skills add websanya/drawio-diagrams -g</code></pre>
+          </div>
+          <p class="section-intro">Ставит навык глобально для Antigravity, Claude Code, Codex, Cursor, Gemini CLI и других агентов со стандартом Agent Skills.</p>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="panel-aaskills" aria-labelledby="tab-aaskills">
+          <div class="code-block">
+            <div class="code-bar">
+              <span>Agentic Awesome Skills</span>
+              <button type="button" class="copy-btn" data-copy-target="code-install-aaskills">Копировать</button>
+            </div>
+            <pre><code id="code-install-aaskills">npx agentic-awesome-skills --claude --skills drawio-diagrams
+# Замените --claude на --antigravity, --codex, --cursor или --gemini</code></pre>
+          </div>
+          <p class="section-intro">Включен в sickn33/agentic-awesome-skills (v22.2.0+) и каталог aaskills.tech после ручного аудита скриптов.</p>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+          <div class="code-block">
+            <div class="code-bar">
+              <span>Плагин Claude Code</span>
+              <button type="button" class="copy-btn" data-copy-target="code-install-claude">Копировать</button>
+            </div>
+            <pre><code id="code-install-claude">/plugin marketplace add websanya/drawio-diagrams
+/plugin install drawio-diagrams@websanya-drawio-diagrams</code></pre>
+          </div>
+          <p class="section-intro">Упакован в .claude-plugin/ с лицензией и иконкой 1024x1024 для штатной установки в Claude Code.</p>
+        </div>
+        </div>
+      </section>
+
+      <section id="examples">
+        <h2>Примеры готовых схем</h2>
+        <p class="section-intro">Каждый пример собран скриптом examples/build_examples.py, прошел validate_drawio.py с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence.</p>
+        <div class="example-stack">
+        <figure class="example-card">
+          <img src="../assets/event-pipeline.webp" alt="Схема пайплайна событий заказов в базовом пресете pastel-technical" width="1440" height="1323" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio">examples/event-pipeline.drawio</a>
+          </figcaption>
+        </figure>
+        <figure class="example-card">
+          <img src="../assets/slide-workflow.webp" alt="Схема цикла доставки для слайда в пресете slide-clean в масштабе 3x" width="1440" height="566" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio">examples/slide-workflow.drawio</a>
+          </figcaption>
+        </figure>
+        </div>
+      </section>
+
+      <section id="workflow">
+        <h2>Сборка, проверка и повторный экспорт</h2>
+        <p class="section-intro">Проектные скрипты на базе run_build_cli сохраняют ваши ручные правки из Draw.io Desktop. Поправьте подпись или изгиб стрелки в редакторе, а потом пересобрите картинки через --export-only.</p>
+        <div class="code-block">
+          <div class="code-bar">
+            <span>CLI</span>
+            <button type="button" class="copy-btn" data-copy-target="code-workflow">Копировать</button>
+          </div>
+          <pre><code id="code-workflow"># Проверить примеры теми же строгими флагами, что и в CI
+python3 skills/drawio-diagrams/scripts/validate_drawio.py \
+  --strict-warnings --check-no-yo examples/*.drawio
+
+# Собрать XML и выгрузить PNG
+python3 examples/build_examples.py
+
+# Повторно выгрузить PNG/SVG/PDF без перезаписи ручных правок в .drawio
+python3 examples/build_examples.py --export-only</code></pre>
+        </div>
+      </section>
+
+      <section id="platforms">
+        <h2>Экспорт на разных платформах</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Платформа</th>
+                <th scope="col">Поиск Draw.io Desktop</th>
+                <th scope="col">Особенности запуска</th>
+              </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <th scope="row">macOS</th>
+              <td>brew install --cask drawio или DRAWIO_APP=/path/to/draw.io.app</td>
+              <td>Запуск через /usr/bin/open -a -g -n -W с уникальным UUID-токеном и kqueue NOTE_EXITSTATUS в обход electron/electron#52815.</td>
+            </tr>
+            <tr>
+              <th scope="row">Linux (десктоп и CI)</th>
+              <td>drawio в PATH или DRAWIO_BIN=/path/to/drawio</td>
+              <td>Автоматически оборачивает вызов в xvfb-run -a, когда не заданы DISPLAY и WAYLAND_DISPLAY. Проверено в GitHub Actions Export Smoke.</td>
+            </tr>
+            <tr>
+              <th scope="row">Windows</th>
+              <td>PATH, Program Files\draw.io\draw.io.exe, %LOCALAPPDATA%\Programs\draw.io\draw.io.exe или DRAWIO_BIN</td>
+              <td>Прямой вызов draw.io.exe с shell=False и атомарной заменой выходного файла через временный файл рядом.</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="non-goals">
+        <h2>Чего навык намеренно не делает</h2>
+        <div class="panel">
+          <ul class="plain-list">
+          <li>Не подходит для физических карт портов L1/L2, стоек, патч-панелей RJ45 и планов Wi-Fi.</li>
+          <li>Не подменяет собой Mermaid или PlantUML, если в запросе просят именно текстовую диаграмму.</li>
+          <li>Не ходит в сеть и не шлет телеметрию. Перед экспортом validate_drawio.py отлавливает внешние картинки и шаблоны секретов.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="faq">
+        <h2>Частые вопросы</h2>
+        <div class="faq-list">
+        <details>
+          <summary>Зачем на macOS нужны open -a и kqueue вместо прямого запуска бинарника?</summary>
+          <p>Прямой вызов /Applications/draw.io.app/Contents/MacOS/draw.io --export на macOS падает при регистрации в Launch Services (electron/electron#52815). Запуск через /usr/bin/open -a с уникальным токеном --drawio-launch=&lt;uuid&gt; и отслеживание этого PID через kqueue обходят падение и не трогают открытые окна Draw.io.</p>
+        </details>
+        <details>
+          <summary>Как флаг --export-only сохраняет ручные правки из Draw.io Desktop?</summary>
+          <p>Скрипт на базе run_build_cli при --export-only пропускает генерацию XML. drawio_export.py берет текущий файл .drawio с диска и атомарно обновляет PNG, SVG или PDF.</p>
+        </details>
+        <details>
+          <summary>Обязательно ли ставить Pillow и Draw.io Desktop?</summary>
+          <p>Для сборки и валидации XML достаточно стандартной библиотеки Python 3.10+. Pillow нужен, если хотите точный замер ширин шрифтов TTF вместо встроенной оценки, а Draw.io Desktop требуется только для рендера PNG, SVG или PDF.</p>
+        </details>
+        <details>
+          <summary>Как хранить корпоративную палитру вне Git?</summary>
+          <p>Сложите переопределения в ~/.config/drawio-diagrams/presets.json или передайте --presets-file. Частичный конфиг объединяется со встроенным пресетом без потери соседних ролей, а DRAWIO_IGNORE_USER_PRESETS=1 отключает локальные настройки в CI.</p>
+        </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Александр Гончаров (websanya). Статический HTML, локальные шрифты, лицензия MIT, без трекеров.</span>
+      <div class="footer-links">
+          <a href="https://github.com/websanya/drawio-diagrams">GitHub</a>
+          <a href="https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md">SKILL.md</a>
+          <a href="https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/references/presets.md">Пресеты</a>
+          <a href="https://skills.sh/websanya/drawio-diagrams/drawio-diagrams">skills.sh</a>
+          <a href="https://github.com/sickn33/agentic-awesome-skills">Agentic Awesome Skills</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="index.md">Markdown</a>
+          <a href="https://websanya.github.io/ru/">Каталог OSS</a>
+          <a href="https://websanya.ru/">websanya.ru</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="drawio-diagrams">
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="#f4ede0" stroke="#272038" stroke-width="4"/>
+  <path d="M22 21 H34 V43 H42" fill="none" stroke="#1e877c" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M39 39 L44 43 L39 47" fill="none" stroke="#1e877c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="11" y="13" width="16" height="16" rx="3" fill="#d9414c" stroke="#272038" stroke-width="3"/>
+  <rect x="40" y="35" width="13" height="16" rx="3" fill="#fffdf7" stroke="#272038" stroke-width="3"/>
+  <rect x="11" y="37" width="13" height="12" rx="3" fill="#fffdf7" stroke="#272038" stroke-width="3"/>
+  <path d="M19 29 V37" fill="none" stroke="#272038" stroke-width="3"/>
+</svg>

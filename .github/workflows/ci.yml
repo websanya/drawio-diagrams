@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -13,12 +16,14 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -29,8 +34,8 @@ jobs:
       - name: Lint and format check Python scripts and tests (ruff)
         if: matrix.python-version == '3.12'
         run: |
-          uvx --from "ruff>=0.9,<1" ruff format --check skills/drawio-diagrams/scripts examples tests
-          uvx --from "ruff>=0.9,<1" ruff check skills/drawio-diagrams/scripts examples tests
+          uvx --from "ruff>=0.9,<1" ruff format --check skills/drawio-diagrams/scripts examples scripts tests
+          uvx --from "ruff>=0.9,<1" ruff check skills/drawio-diagrams/scripts examples scripts tests
 
       - name: Validate JSON, Codex openai.yaml, plugin icon, license, and version parity
         if: matrix.python-version == '3.12'
@@ -94,6 +99,22 @@ jobs:
           assert "$drawio-diagrams" in dp, f"default_prompt must reference $drawio-diagrams: {dp!r}"
           print(f"Metadata, version ({next(iter(versions.values()))}), icon ({w}x{h}), and license OK")
           PY
+
+      - name: Validate static site parity, JS syntax, CSP, and HTML5 (vnu)
+        if: matrix.python-version == '3.12'
+        run: |
+          python3 scripts/build-site.py --check
+          node --check site/theme-init.js
+          node --check site/app.js
+          if grep -rn "innerHTML" site/; then
+            echo "innerHTML is forbidden in site/" >&2
+            exit 1
+          fi
+          grep -q "Content-Security-Policy" site/index.html
+          grep -q "Content-Security-Policy" site/ru/index.html
+          docker run --rm -v "${PWD}/site:/site:ro" \
+            ghcr.io/validator/validator@sha256:2dd4135ca29ec0ebf40d8cc34041214f43a516396384283ea92c98e67a3cd5e2 \
+            java -jar /vnu.jar --errors-only --skip-non-html /site
 
       - name: Run unit tests (stdlib only, no Pillow installed)
         run: python3 -m unittest discover -s tests -v
