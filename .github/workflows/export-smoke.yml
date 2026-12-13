@@ -1,0 +1,63 @@
+name: Export Smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/drawio-diagrams/scripts/**"
+      - "tests/test_export_artifacts.py"
+      - "tests/fixtures/**"
+      - ".github/workflows/export-smoke.yml"
+  pull_request:
+    paths:
+      - "skills/drawio-diagrams/scripts/**"
+      - "tests/test_export_artifacts.py"
+      - "tests/fixtures/**"
+      - ".github/workflows/export-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  export-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DRAWIO_DESKTOP_VERSION: "32.8.0"
+      DRAWIO_DEB_URL: "https://github.com/jgraph/drawio-desktop/releases/download/v32.8.0/drawio-amd64-32.8.0.deb"
+      DRAWIO_DEB_SHA256: "4c1b6a9a6c9faf6659c856aec830685e7ee0c95ebe2ed22896babe49c1ca468e"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned Draw.io Desktop and Xvfb
+        run: |
+          set -euo pipefail
+          curl -fsSL "$DRAWIO_DEB_URL" -o /tmp/drawio.deb
+          printf '%s  %s\n' "$DRAWIO_DEB_SHA256" "/tmp/drawio.deb" | sha256sum -c -
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb /tmp/drawio.deb
+          rm -f /tmp/drawio.deb
+          command -v drawio
+          command -v xvfb-run
+
+      - name: Run native Draw.io Desktop export smoke tests
+        env:
+          DRAWIO_RUN_EXPORT_SMOKE: "1"
+        run: |
+          unset DISPLAY WAYLAND_DISPLAY
+          uv run --no-project --with pillow --with pypdf --python 3.12 \
+            python -m unittest discover -s tests -p test_export_artifacts.py -v

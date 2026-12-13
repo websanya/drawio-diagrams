@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="Electron" modified="2026-12-13T00:00:00.000Z" agent="drawio-diagrams" version="24.7.17" compressed="false">
+  <diagram id="AbCdEfGhIjKlMnOpQrSt" name="Overview">
+    <mxGraphModel dx="800" dy="420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="420" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="kM9xPq2Rz4Tv7Wn1Yb5C-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4A6FA5;strokeWidth=2;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="kM9xPq2Rz4Tv7Wn1Yb5C-2" target="kM9xPq2Rz4Tv7Wn1Yb5C-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="kM9xPq2Rz4Tv7Wn1Yb5C-2" value="Overview Producer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF3FA;strokeColor=#4A6FA5;strokeWidth=1.5;fontFamily=Arial;fontSize=13;fontStyle=1;fontColor=#1F2937;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="160" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kM9xPq2Rz4Tv7Wn1Yb5C-3" value="Order Queue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF7EE;strokeColor=#4A8B5C;strokeWidth=1.5;fontFamily=Arial;fontSize=13;fontStyle=1;fontColor=#1F2937;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="480" y="160" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="kM9xPq2Rz4Tv7Wn1Yb5C-4" value="enqueue" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#374151;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="kM9xPq2Rz4Tv7Wn1Yb5C-1">
+          <mxGeometry x="0" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ZyXwVuTsRqPoNmLkJiHg" name="Workers">
+    <mxGraphModel dx="800" dy="420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="420" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pQ3rS5tU7vW9xY1zA2bC-1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4A8B5C;strokeWidth=2;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="pQ3rS5tU7vW9xY1zA2bC-2" target="pQ3rS5tU7vW9xY1zA2bC-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pQ3rS5tU7vW9xY1zA2bC-2" value="Order Queue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF7EE;strokeColor=#4A8B5C;strokeWidth=1.5;fontFamily=Arial;fontSize=13;fontStyle=1;fontColor=#1F2937;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="160" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pQ3rS5tU7vW9xY1zA2bC-3" value="Worker Pool" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDF3E7;strokeColor=#C07A2B;strokeWidth=1.5;fontFamily=Arial;fontSize=13;fontStyle=1;fontColor=#1F2937;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="480" y="160" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pQ3rS5tU7vW9xY1zA2bC-4" value="consume" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Arial;fontSize=11;fontColor=#374151;labelBackgroundColor=#FFFFFF;" vertex="1" connectable="0" parent="pQ3rS5tU7vW9xY1zA2bC-1">
+          <mxGeometry x="0" y="-12" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
