@@ -126,25 +126,25 @@ any `pastel-technical` script switches themes by changing one `preset` argument.
   exports or an unbounded page. Always export both presets with the default
   `--theme light` (never `--theme dark`), because Draw.io Desktop's CLI dark
   theme flag inverts baked hex colors.
-- **`editorial-light` palette (`#F4EDE0` warm paper background, `#241D2E` ink, `#6C6076` muted, `#A84B42` eyebrow, `#FFFDF7` legend on `#8C7B63` stroke).**
+- **`editorial-light` palette (`#F8F4EC` warm ivory paper background, `#241D2E` ink, `#6C6076` muted, `#A84B42` eyebrow, `#FFFFFF` legend on `#8C7D68` stroke).**
 
 | Role | Fill | Stroke | Accent | Font |
 |---|---|---|---|---|
-| `blue` | `#EDF2F7` | `#3C628F` | `#2C4D75` | `#241D2E` |
-| `teal` | `#E9F3EF` | `#26756A` | `#1B5A51` | `#241D2E` |
-| `purple` | `#FAF0EE` | `#A84B42` | `#8F3B33` | `#241D2E` |
-| `amber` | `#FAF3E3` | `#996116` | `#7D4E0F` | `#241D2E` |
-| `slate` | `#FFFDF7` | `#8C7B63` | `#3A3147` | `#241D2E` |
-| `zone` | `#FAF4E8` | `#8C7B63` | `#5B5066` | `#5B5066` |
+| `blue` | `#EDF2F7` | `#4D729E` | `#2C4D75` | `#241D2E` |
+| `teal` | `#E8F3EE` | `#338075` | `#1B5A51` | `#241D2E` |
+| `purple` | `#F8ECE9` | `#B5584F` | `#8F3B33` | `#241D2E` |
+| `amber` | `#F8EFE0` | `#A66E1E` | `#7D4E0F` | `#241D2E` |
+| `slate` | `#FFFFFF` | `#8C7D68` | `#3A3147` | `#241D2E` |
+| `zone` | `#F2ECE0` | `#8C7D68` | `#5B5066` | `#5B5066` |
 
 - **`editorial-dark` palette (`#141122` deep plum background, `#F6F1E6` ink, `#ACA3CE` muted, `#E27996` eyebrow, `#201B36` legend on `#6E63A6` stroke).**
 
 | Role | Fill | Stroke | Accent | Font |
 |---|---|---|---|---|
-| `blue` | `#1C243D` | `#7EA6E0` | `#9EC0F2` | `#F6F1E6` |
-| `teal` | `#172B35` | `#56D4CA` | `#7CE3DA` | `#F6F1E6` |
-| `purple` | `#2D1E36` | `#E27996` | `#F09AB2` | `#F6F1E6` |
-| `amber` | `#2E2524` | `#EBC25E` | `#F5D684` | `#F6F1E6` |
+| `blue` | `#1C243D` | `#6B8FC7` | `#9EC0F2` | `#F6F1E6` |
+| `teal` | `#172B35` | `#3FA8A0` | `#7CE3DA` | `#F6F1E6` |
+| `purple` | `#2D1E36` | `#C86A86` | `#F09AB2` | `#F6F1E6` |
+| `amber` | `#2E2524` | `#C9A14A` | `#F5D684` | `#F6F1E6` |
 | `slate` | `#201B36` | `#7569AD` | `#D6CEEE` | `#F6F1E6` |
 | `zone` | `#1B1633` | `#6E63A6` | `#ACA3CE` | `#C5BDE2` |
 

@@ -98,15 +98,15 @@ PRESETS: dict[str, dict] = {
     },
     "editorial-light": {
         "font": "Arial",
-        "background": "#F4EDE0",
+        "background": "#F8F4EC",
         "title_color": "#241D2E",
         "subtitle_color": "#6C6076",
         "eyebrow_color": "#A84B42",
         "text_color": "#241D2E",
         "muted_color": "#5B5066",
-        "edge_label_bg": "#F4EDE0",
-        "legend_fill": "#FFFDF7",
-        "legend_stroke": "#8C7B63",
+        "edge_label_bg": "#F8F4EC",
+        "legend_fill": "#FFFFFF",
+        "legend_stroke": "#8C7D68",
         "legend_title_color": "#241D2E",
         "legend_text_color": "#3A3147",
         "legend_footnote_color": "#6C6076",
@@ -115,14 +115,14 @@ PRESETS: dict[str, dict] = {
         "explicit_bg_rect": True,
         "adaptive_colors": "none",
         "roles": {
-            "blue": {"fill": "#EDF2F7", "stroke": "#3C628F", "accent": "#2C4D75", "font": "#241D2E"},
-            "teal": {"fill": "#E9F3EF", "stroke": "#26756A", "accent": "#1B5A51", "font": "#241D2E"},
-            "purple": {"fill": "#FAF0EE", "stroke": "#A84B42", "accent": "#8F3B33", "font": "#241D2E"},
-            "amber": {"fill": "#FAF3E3", "stroke": "#996116", "accent": "#7D4E0F", "font": "#241D2E"},
-            "slate": {"fill": "#FFFDF7", "stroke": "#8C7B63", "accent": "#3A3147", "font": "#241D2E"},
+            "blue": {"fill": "#EDF2F7", "stroke": "#4D729E", "accent": "#2C4D75", "font": "#241D2E"},
+            "teal": {"fill": "#E8F3EE", "stroke": "#338075", "accent": "#1B5A51", "font": "#241D2E"},
+            "purple": {"fill": "#F8ECE9", "stroke": "#B5584F", "accent": "#8F3B33", "font": "#241D2E"},
+            "amber": {"fill": "#F8EFE0", "stroke": "#A66E1E", "accent": "#7D4E0F", "font": "#241D2E"},
+            "slate": {"fill": "#FFFFFF", "stroke": "#8C7D68", "accent": "#3A3147", "font": "#241D2E"},
             "zone": {
-                "fill": "#FAF4E8",
-                "stroke": "#8C7B63",
+                "fill": "#F2ECE0",
+                "stroke": "#8C7D68",
                 "accent": "#5B5066",
                 "font": "#5B5066",
                 "dashed": True,
@@ -130,10 +130,10 @@ PRESETS: dict[str, dict] = {
         },
         "edges": {
             "flow": {"stroke": "#6C6076", "font": "#3A3147"},
-            "blue": {"stroke": "#3C628F", "font": "#2C4D75"},
-            "teal": {"stroke": "#26756A", "font": "#1B5A51"},
-            "purple": {"stroke": "#A84B42", "font": "#8F3B33"},
-            "amber": {"stroke": "#996116", "font": "#7D4E0F"},
+            "blue": {"stroke": "#4D729E", "font": "#2C4D75"},
+            "teal": {"stroke": "#338075", "font": "#1B5A51"},
+            "purple": {"stroke": "#B5584F", "font": "#8F3B33"},
+            "amber": {"stroke": "#A66E1E", "font": "#7D4E0F"},
             "dash": {"stroke": "#6C6076", "font": "#5B5066", "dashed": True},
         },
     },
@@ -156,10 +156,10 @@ PRESETS: dict[str, dict] = {
         "explicit_bg_rect": True,
         "adaptive_colors": "none",
         "roles": {
-            "blue": {"fill": "#1C243D", "stroke": "#7EA6E0", "accent": "#9EC0F2", "font": "#F6F1E6"},
-            "teal": {"fill": "#172B35", "stroke": "#56D4CA", "accent": "#7CE3DA", "font": "#F6F1E6"},
-            "purple": {"fill": "#2D1E36", "stroke": "#E27996", "accent": "#F09AB2", "font": "#F6F1E6"},
-            "amber": {"fill": "#2E2524", "stroke": "#EBC25E", "accent": "#F5D684", "font": "#F6F1E6"},
+            "blue": {"fill": "#1C243D", "stroke": "#6B8FC7", "accent": "#9EC0F2", "font": "#F6F1E6"},
+            "teal": {"fill": "#172B35", "stroke": "#3FA8A0", "accent": "#7CE3DA", "font": "#F6F1E6"},
+            "purple": {"fill": "#2D1E36", "stroke": "#C86A86", "accent": "#F09AB2", "font": "#F6F1E6"},
+            "amber": {"fill": "#2E2524", "stroke": "#C9A14A", "accent": "#F5D684", "font": "#F6F1E6"},
             "slate": {"fill": "#201B36", "stroke": "#7569AD", "accent": "#D6CEEE", "font": "#F6F1E6"},
             "zone": {
                 "fill": "#1B1633",
@@ -931,6 +931,8 @@ class DiagramPage:
         bold: bool = False,
         bg: str | object | None = _UNSET,
         x: float | None = None,
+        pad_y: int = 4,
+        pad_x: int = 9,
     ) -> str:
         """Place a clean opaque-backed label beside a straight edge segment."""
         norm = _normalize_lines(lines)
@@ -940,9 +942,11 @@ class DiagramPage:
         eff_bg = self.edge_label_bg if bg is _UNSET else bg
         if eff_bg is not None and not isinstance(eff_bg, str):
             raise TypeError(f"edge_label bg must be str or None, got {type(bg).__name__}")
+        eff_pad_y = max(0, int(pad_y))
+        eff_pad_x = max(0, int(pad_x))
         lh = round(font_size * 1.28)
-        h = len(norm) * lh + 2
-        w = max(measure_text(line, font_size, self.font, bold=bold, italic=italic) for line in norm) + 12
+        h = len(norm) * lh + 2 * eff_pad_y
+        w = max(measure_text(line, font_size, self.font, bold=bold, italic=italic) for line in norm) + 2 * eff_pad_x
         if side == "above":
             y = y_line - h - 4
         elif side == "below":
@@ -984,6 +988,7 @@ class DiagramPage:
         stroke: str | None = None,
         font_color: str | None = None,
         label_bg: str | None = None,
+        label_padding: tuple[int, int] | None = (5, 8),
         arc_size: int = 12,
         extra: str = "",
     ) -> str:
@@ -1032,7 +1037,14 @@ class DiagramPage:
         style = ";".join(parts) + ";" + extra
 
         norm_label = _normalize_lines(label) if label else []
-        value = "<br>".join(html_escape(line) for line in norm_label)
+        inner_label = "<br>".join(html_escape(line) for line in norm_label)
+        if inner_label and label_padding is not None:
+            if len(label_padding) != 2:
+                raise ValueError(f"label_padding must be a (pad_y, pad_x) pair, got {label_padding!r}")
+            py, px = max(0, int(label_padding[0])), max(0, int(label_padding[1]))
+            value = f'<div style="padding:{py}px {px}px;">{inner_label}</div>' if (py > 0 or px > 0) else inner_label
+        else:
+            value = inner_label
 
         cid = self._next_id()
         attrs = {"id": cid, "value": value, "style": style, "edge": "1", "parent": "1"}

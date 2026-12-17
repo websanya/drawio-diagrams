@@ -4,6 +4,13 @@ All notable changes to `drawio-diagrams` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-17
+
+### Changed
+- Added breathing room around inline edge labels (`label_padding=(5, 8)` in `DiagramPage.edge()`; pass `label_padding=None` or `(0, 0)` for raw unwrapped text) and standalone `edge_label()` backdrops (`pad_y=4`, `pad_x=9`, increasing default height/width by 6 px) so arrow shafts do not collide with label glyphs.
+- Lightened `editorial-light` canvas background to warm ivory `#F8F4EC` (`#FFFFFF` `slate` and legend panels, softened card strokes `#4D729E`/`#338075`/`#B5584F`/`#A66E1E`/`#8C7D68`) and balanced `editorial-dark` card stroke luminance (`#6B8FC7`/`#3FA8A0`/`#C86A86`/`#C9A14A`) so borders stay cohesive while keeping WCAG >= 4.5:1 text and >= 3:1 non-text contrast.
+- Rebuilt example diagrams, WebP site assets, and updated live Draw.io Desktop smoke checks to match the refined `editorial-light` and `editorial-dark` palettes.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

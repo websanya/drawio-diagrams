@@ -161,7 +161,7 @@ class DrawioKitTests(unittest.TestCase):
         presets = drawio_kit.load_presets(include_user_config=False)
         light = presets["editorial-light"]
         dark = presets["editorial-dark"]
-        self.assertEqual(light["background"], "#F4EDE0")
+        self.assertEqual(light["background"], "#F8F4EC")
         self.assertEqual(dark["background"], "#141122")
         self.assertEqual(light["font"], "Arial")
         self.assertEqual(dark["title_color"], "#F6F1E6")
@@ -170,15 +170,15 @@ class DrawioKitTests(unittest.TestCase):
         self.assertTrue(dark["explicit_bg_rect"])
         self.assertEqual(
             light["roles"]["blue"],
-            {"fill": "#EDF2F7", "stroke": "#3C628F", "accent": "#2C4D75", "font": "#241D2E"},
+            {"fill": "#EDF2F7", "stroke": "#4D729E", "accent": "#2C4D75", "font": "#241D2E"},
         )
         self.assertEqual(
             dark["roles"]["zone"],
             {"fill": "#1B1633", "stroke": "#6E63A6", "accent": "#ACA3CE", "font": "#C5BDE2", "dashed": True},
         )
-        self.assertEqual(light["legend_stroke"], "#8C7B63")
+        self.assertEqual(light["legend_stroke"], "#8C7D68")
         self.assertEqual(dark["legend_stroke"], "#6E63A6")
-        self.assertEqual(light["roles"]["slate"]["stroke"], "#8C7B63")
+        self.assertEqual(light["roles"]["slate"]["stroke"], "#8C7D68")
         self.assertEqual(dark["roles"]["slate"]["stroke"], "#7569AD")
         self.assertEqual(light["adaptive_colors"], "none")
         self.assertEqual(dark["adaptive_colors"], "none")
@@ -399,7 +399,7 @@ class DrawioKitTests(unittest.TestCase):
         default_id = p.edge_label("hint", 200, 230)
         by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
         self.assertIn("fillColor=none;", by_id[none_id].get("style", ""))
-        self.assertIn("fillColor=#F4EDE0;", by_id[default_id].get("style", ""))
+        self.assertIn("fillColor=#F8F4EC;", by_id[default_id].get("style", ""))
 
     def test_explicit_background_overrides_edge_label_defaults(self) -> None:
         p = drawio_kit.DiagramPage("Ovr", preset="editorial-light", width=400, height=300, background="#0A0A0A")
@@ -411,9 +411,21 @@ class DrawioKitTests(unittest.TestCase):
         self.assertIn("fillColor=#0A0A0A;", by_id[lbl_id].get("style", ""))
         # Empty-string label_bg means an explicitly transparent edge label backdrop.
         p2 = drawio_kit.DiagramPage("Ovr2", preset="editorial-dark", width=400, height=300)
-        e2 = p2.edge(points=[(20, 260), (300, 260)], label="x", label_bg="")
+        e2 = p2.edge(points=[(20, 260), (300, 260)], label="a < b & c\nline 2", label_bg="")
+        e3 = p2.edge(points=[(20, 220), (300, 220)], label="raw", label_padding=(0, 0))
+        e4 = p2.edge(points=[(20, 180), (300, 180)], label="clamped", label_padding=(-4, 6))
+        l_tight = p2.edge_label("pad", 200, 120, pad_y=1, pad_x=6)
+        l_wide = p2.edge_label("pad", 200, 160, pad_y=6, pad_x=12)
         by_id2 = {c.get("id"): c for c in p2.to_element().findall("mxGraphModel/root/mxCell")}
         self.assertIn("labelBackgroundColor=none;", by_id2[e2].get("style", ""))
+        self.assertEqual(by_id2[e2].get("value"), '<div style="padding:5px 8px;">a &lt; b &amp; c<br>line 2</div>')
+        self.assertEqual(by_id2[e3].get("value"), "raw")
+        self.assertEqual(by_id2[e4].get("value"), '<div style="padding:0px 6px;">clamped</div>')
+        g_tight = by_id2[l_tight].find("mxGeometry")
+        g_wide = by_id2[l_wide].find("mxGeometry")
+        assert g_tight is not None and g_wide is not None
+        self.assertGreater(float(g_wide.get("height", "0")), float(g_tight.get("height", "0")))
+        self.assertGreater(float(g_wide.get("width", "0")), float(g_tight.get("width", "0")))
 
     def test_string_explicit_bg_rect_is_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

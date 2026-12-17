@@ -1,6 +1,6 @@
 {
   "name": "drawio-diagrams",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Human-editable draw.io diagrams with native Electron XML, random IDs, non-crossing orthogonal routing, and macOS Launch Services CLI export.",
   "author": {
     "name": "websanya",

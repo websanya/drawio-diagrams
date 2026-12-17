@@ -22,7 +22,7 @@ SITE_DIR = REPO_ROOT / "site"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 
 # Explicit release metadata checked against the top versioned entry in CHANGELOG.md
-RELEASE_VERSION = "1.1.0"
+RELEASE_VERSION = "1.1.1"
 RELEASE_DATE = "2026-12-17"
 DATE_PUBLISHED = "2026-12-04"
 

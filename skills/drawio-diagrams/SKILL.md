@@ -20,7 +20,7 @@ compatibility: >-
   SVG, or PDF files or for re-saving XML.
 metadata:
   author: websanya
-  version: "1.1.0"
+  version: "1.1.1"
   repository: https://github.com/websanya/drawio-diagrams
 ---
 

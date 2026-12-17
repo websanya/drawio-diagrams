@@ -388,7 +388,7 @@ class LiveDrawioExportSmokeTests(unittest.TestCase):
             with Image.open(png_path) as img:
                 rgb = img.convert("RGB")
                 width, height = rgb.size
-                expected = (0xF4, 0xED, 0xE0)
+                expected = (0xF8, 0xF4, 0xEC)
                 for corner in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
                     pixel = rgb.getpixel(corner)
                     for channel, target in zip(pixel, expected, strict=True):
