@@ -20,7 +20,7 @@ compatibility: >-
   SVG, or PDF files or for re-saving XML.
 metadata:
   author: websanya
-  version: "1.0.1"
+  version: "1.1.0"
   repository: https://github.com/websanya/drawio-diagrams
 ---
 
@@ -65,7 +65,7 @@ only.
    turn ordering, bus bars, and direction rules.
 4. **Four-layer z-order.** Emit cells in exact order: background and zones, then
    edges, then nodes, then labels and zone titles. Place edge labels near
-   straight segments with `labelBackgroundColor=#FFFFFF`. Render zone titles last
+   straight segments with a background matching the preset. Render zone titles last
    on zone-colored fill above all edges.
 5. **Preserve manual edits with `--export-only`.** Every generator script must
    support `--build-only` and `--export-only`. After a human edits the `.drawio`
@@ -87,7 +87,7 @@ Use `pastel-technical` when the user specifies no preset. It sets Arial, five
 pastel roles, an 800 px vertical page or a 1320 px wide map, and `shadow=0`.
 
 Read [references/presets.md](references/presets.md) for `architecture-classic`,
-`slide-clean`, and local overrides via `~/.config/drawio-diagrams/presets.json`
+`slide-clean`, `editorial-light`, `editorial-dark`, and local overrides via `~/.config/drawio-diagrams/presets.json`
 or `--presets-file`.
 
 ### Step 2. Design flow, corridors, and split strategy

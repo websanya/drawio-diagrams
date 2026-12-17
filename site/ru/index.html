@@ -105,7 +105,7 @@
         "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
       },
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-04",
+      "dateModified": "2026-12-17",
       "relatedLink": [
         "https://websanya.github.io/throne-sentinel/ru/",
         "https://aaskills.tech/",
@@ -134,12 +134,12 @@
       "programmingLanguage": "Python",
       "operatingSystem": "macOS, Linux, Windows",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "1.0.1",
+      "softwareVersion": "1.1.0",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-04",
+      "dateModified": "2026-12-17",
       "license": "https://opensource.org/license/mit",
-      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1",
-      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.1.0",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.1.0",
       "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
       "softwareRequirements": "Стандартная библиотека Python 3.10+. Опционально Pillow для точных метрик TTF и Draw.io Desktop для экспорта PNG, SVG и PDF.",
       "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
@@ -249,7 +249,7 @@
       </nav>
 
       <section class="hero">
-        <span class="eyebrow">v1.0.1 · Навык для агентов · MIT</span>
+        <span class="eyebrow">v1.1.0 · Навык для агентов · MIT</span>
         <h1>Редактируемые схемы .drawio без пересечений линий</h1>
         <p class="lead">drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, несжатый Electron XML со случайными 20-символьными ID, режим --export-only для сохранения ручных правок и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI.</p>
         <div class="pill-row">
@@ -276,7 +276,7 @@
         <article class="card">
           <span class="card-tag">Генератор</span>
           <h3><code>drawio_kit.py</code></h3>
-          <p>Пишет несжатый UTF-8 XML с compressed=&quot;false&quot; и host=&quot;Electron&quot; по четырем слоям (зоны, связи, узлы, подписи). Включает три пресета (pastel-technical, architecture-classic, slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.</p>
+          <p>Пишет несжатый UTF-8 XML с compressed=&quot;false&quot; и host=&quot;Electron&quot; по четырем слоям (зоны, связи, узлы, подписи). Включает пять пресетов (pastel-technical, editorial-light, editorial-dark, architecture-classic, slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.</p>
         </article>
         <article class="card">
           <span class="card-tag">Валидатор</span>
@@ -286,7 +286,7 @@
         <article class="card">
           <span class="card-tag">Экспортер</span>
           <h3><code>drawio_export.py</code></h3>
-          <p>Выгружает PNG, SVG, PDF и XML через Draw.io Desktop. На macOS запускает приложение через open -a и kqueue NOTE_EXITSTATUS в обход electron/electron#52815, на headless Linux оборачивает запуск в xvfb-run, на Windows ищет draw.io.exe и подменяет файлы атомарно.</p>
+          <p>Выгружает PNG, SVG, PDF и XML через Draw.io Desktop. На macOS запускает приложение через open -a и kqueue NOTE_EXITSTATUS в обход electron/electron#52815, на headless Linux оборачивает запуск в xvfb-run, проверяет структуру PNG/SVG/PDF/XML до транзакционной замены и ищет draw.io.exe на Windows.</p>
         </article>
         </div>
       </section>
@@ -339,6 +339,20 @@
         <h2>Примеры готовых схем</h2>
         <p class="section-intro">Каждый пример собран скриптом examples/build_examples.py, прошел validate_drawio.py с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence.</p>
         <div class="example-stack">
+        <figure class="example-card">
+          <img src="../assets/editorial-dark.webp" alt="Схема пайплайна событий заказов в темном пресете editorial-dark" width="1440" height="1288" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio">examples/editorial-dark.drawio</a>
+          </figcaption>
+        </figure>
+        <figure class="example-card">
+          <img src="../assets/editorial-light.webp" alt="Схема пайплайна событий заказов в светлом пресете editorial-light" width="1440" height="1288" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio">examples/editorial-light.drawio</a>
+          </figcaption>
+        </figure>
         <figure class="example-card">
           <img src="../assets/event-pipeline.webp" alt="Схема пайплайна событий заказов в базовом пресете pastel-technical" width="1440" height="1323" loading="lazy" decoding="async">
           <figcaption>

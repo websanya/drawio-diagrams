@@ -8,7 +8,7 @@ Every script runs offline with Python 3.10+ and zero network requests. Pillow is
 
 ### `drawio_kit.py` (Builder)
 
-Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across four z-order layers (zones, edges, nodes, labels). Ships three presets (pastel-technical, architecture-classic, slide-clean) and run_build_cli with --build-only, --export-only, and --pages.
+Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across four z-order layers (zones, edges, nodes, labels). Ships five presets (pastel-technical, editorial-light, editorial-dark, architecture-classic, slide-clean) and run_build_cli with --build-only, --export-only, and --pages.
 
 ### `validate_drawio.py` (Validator)
 
@@ -16,7 +16,7 @@ Checks XML structure, duplicate IDs, dangling edges, invalid geometry, out-of-bo
 
 ### `drawio_export.py` (Exporter)
 
-Exports PNG, SVG, PDF, and XML through Draw.io Desktop. Uses Launch Services (open -a) plus kqueue NOTE_EXITSTATUS on macOS to avoid electron/electron#52815, wraps headless Linux in xvfb-run, detects draw.io.exe on Windows, and replaces targets atomically.
+Exports PNG, SVG, PDF, and XML through Draw.io Desktop. Uses Launch Services (open -a) plus kqueue NOTE_EXITSTATUS on macOS to avoid electron/electron#52815, wraps headless Linux in xvfb-run, verifies PNG/SVG/PDF/XML structure before transactional replacement, and detects draw.io.exe on Windows.
 
 ## Install for your coding agent
 
@@ -52,6 +52,8 @@ Packages the skill, license, and 1024x1024 icon in .claude-plugin/ for native Cl
 
 Each example below comes from examples/build_examples.py, passes validate_drawio.py with --strict-warnings, and opens cleanly in Draw.io Desktop and Confluence macros.
 
+- [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.)
+- [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.)
 - [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.)
 - [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Presentation preset (slide-clean) rendered on an 1120x440 canvas at 3x with --embed-diagram.)
 

@@ -26,12 +26,12 @@ import validate_drawio
 from drawio_kit import DiagramBook, DiagramPage
 
 
-def build_event_pipeline() -> DiagramBook:
-    """Example 1: pastel-technical vertical guide."""
+def build_event_pipeline(preset: str = "pastel-technical") -> DiagramBook:
+    """Example 1: event pipeline vertical guide (preset configurable)."""
     book = DiagramBook()
     p = DiagramPage(
         "Event Pipeline",
-        preset="pastel-technical",
+        preset=preset,
         width=800,
         height=712,
         page=True,
@@ -293,6 +293,8 @@ def build_slide_workflow() -> DiagramBook:
 
 TARGETS = [
     ("event-pipeline", build_event_pipeline, 2, 15, False),
+    ("editorial-light", lambda: build_event_pipeline("editorial-light"), 2, 15, False),
+    ("editorial-dark", lambda: build_event_pipeline("editorial-dark"), 2, 15, False),
     ("architecture-dfd", build_architecture_dfd, 2, 10, False),
     ("slide-workflow", build_slide_workflow, 3, 0, True),
 ]

@@ -19,6 +19,42 @@ if str(SCRIPTS) not in sys.path:
 import drawio_kit
 
 
+def _bg_rect_count(page: drawio_kit.DiagramPage) -> int:
+    cells = page.to_element().findall("mxGraphModel/root/mxCell")
+    count = 0
+    for c in cells:
+        style = c.get("style") or ""
+        if "movable=0;resizable=0" not in style or c.get("vertex") != "1":
+            continue
+        geo = c.find("mxGeometry")
+        if geo is None:
+            continue
+        if (
+            float(geo.get("x", "1")) == 0.0
+            and float(geo.get("y", "1")) == 0.0
+            and float(geo.get("width", "-1")) == float(page.width or 0)
+            and float(geo.get("height", "-1")) == float(page.height or 0)
+        ):
+            count += 1
+    return count
+
+
+def _srgb_channel(value: float) -> float:
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _relative_luminance(hex_color: str) -> float:
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+    return 0.2126 * _srgb_channel(r) + 0.7152 * _srgb_channel(g) + 0.0722 * _srgb_channel(b)
+
+
+def _contrast_ratio(fg: str, bg: str) -> float:
+    lum_fg, lum_bg = _relative_luminance(fg), _relative_luminance(bg)
+    lighter, darker = max(lum_fg, lum_bg), min(lum_fg, lum_bg)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
 class DrawioKitTests(unittest.TestCase):
     def setUp(self) -> None:
         # Isolate every test from any user ~/.config/drawio-diagrams/presets.json on the host machine.
@@ -108,6 +144,139 @@ class DrawioKitTests(unittest.TestCase):
         fake_font.getlength.return_value = 100.0
         with mock.patch.object(drawio_kit, "_load_pil_font", return_value=(fake_font, 1.08)):
             self.assertAlmostEqual(drawio_kit.measure_text("Test", font_size=14, font_family="Montserrat"), 108.0)
+
+    def test_editorial_presets_mirror_pastel_technical_keys(self) -> None:
+        presets = drawio_kit.load_presets(include_user_config=False)
+        base = presets["pastel-technical"]
+        for name in ("editorial-light", "editorial-dark"):
+            cfg = presets[name]
+            self.assertEqual(sorted(cfg["roles"]), sorted(base["roles"]), f"{name} role keys")
+            self.assertEqual(sorted(cfg["edges"]), sorted(base["edges"]), f"{name} edge keys")
+            for role, spec in cfg["roles"].items():
+                self.assertEqual(set(spec), set(base["roles"][role]), f"{name} role '{role}' keys")
+            for kind, spec in cfg["edges"].items():
+                self.assertEqual(set(spec), set(base["edges"][kind]), f"{name} edge '{kind}' keys")
+
+    def test_editorial_presets_exact_palette_anchors(self) -> None:
+        presets = drawio_kit.load_presets(include_user_config=False)
+        light = presets["editorial-light"]
+        dark = presets["editorial-dark"]
+        self.assertEqual(light["background"], "#F4EDE0")
+        self.assertEqual(dark["background"], "#141122")
+        self.assertEqual(light["font"], "Arial")
+        self.assertEqual(dark["title_color"], "#F6F1E6")
+        self.assertEqual(dark["eyebrow_color"], "#E27996")
+        self.assertTrue(light["explicit_bg_rect"])
+        self.assertTrue(dark["explicit_bg_rect"])
+        self.assertEqual(
+            light["roles"]["blue"],
+            {"fill": "#EDF2F7", "stroke": "#3C628F", "accent": "#2C4D75", "font": "#241D2E"},
+        )
+        self.assertEqual(
+            dark["roles"]["zone"],
+            {"fill": "#1B1633", "stroke": "#6E63A6", "accent": "#ACA3CE", "font": "#C5BDE2", "dashed": True},
+        )
+        self.assertEqual(light["legend_stroke"], "#8C7B63")
+        self.assertEqual(dark["legend_stroke"], "#6E63A6")
+        self.assertEqual(light["roles"]["slate"]["stroke"], "#8C7B63")
+        self.assertEqual(dark["roles"]["slate"]["stroke"], "#7569AD")
+        self.assertEqual(light["adaptive_colors"], "none")
+        self.assertEqual(dark["adaptive_colors"], "none")
+        self.assertEqual(light["edges"]["flow"], {"stroke": "#6C6076", "font": "#3A3147"})
+        self.assertEqual(dark["edges"]["dash"], {"stroke": "#ACA3CE", "font": "#C5BDE2", "dashed": True})
+
+    def test_explicit_bg_rect_default_and_override(self) -> None:
+        # Presets without the key keep legacy behavior: no explicit background rect.
+        plain = drawio_kit.DiagramPage("Plain", preset="pastel-technical", width=220, height=160)
+        self.assertEqual(_bg_rect_count(plain), 0)
+        # Editorial presets enable the background rect by default.
+        dark = drawio_kit.DiagramPage("Dark", preset="editorial-dark", width=220, height=160)
+        self.assertEqual(_bg_rect_count(dark), 1)
+        bg = next(
+            c for c in dark.to_element().findall("mxGraphModel/root/mxCell") if "movable=0" in (c.get("style") or "")
+        )
+        self.assertIn("fillColor=#141122", bg.get("style", ""))
+        self.assertIn("pointerEvents=0;deletable=0;editable=0;", bg.get("style", ""))
+        for preset_name in ("editorial-light", "editorial-dark"):
+            ac_page = drawio_kit.DiagramPage("AC", preset=preset_name, width=220, height=160)
+            model = ac_page.to_element().find("mxGraphModel")
+            assert model is not None
+            self.assertEqual(model.get("adaptiveColors"), "none")
+        # Explicit arguments still win over preset resolution.
+        off = drawio_kit.DiagramPage("D2", preset="editorial-dark", width=220, height=160, explicit_bg_rect=False)
+        on = drawio_kit.DiagramPage("P2", preset="pastel-technical", width=220, height=160, explicit_bg_rect=True)
+        self.assertEqual(_bg_rect_count(off), 0)
+        self.assertEqual(_bg_rect_count(on), 1)
+
+    def test_theme_aware_defaults_for_text_edge_label_and_legend(self) -> None:
+        p = drawio_kit.DiagramPage("Theme", preset="editorial-dark", width=640, height=420)
+        text_id = p.text(20, 20, 200, 20, "plain note")
+        edge_id = p.edge(points=[(20, 380), (300, 380)], label="events")
+        edge_bg_id = p.edge(points=[(20, 400), (300, 400)], label="events", label_bg="#201B36")
+        label_id = p.edge_label("hint", 300, 360)
+        legend_id = p.legend(340, 20, 280, [("flow", "sync"), ("dash", "async")], footnote="note")
+        by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
+
+        self.assertIn("fontColor=#F6F1E6", by_id[text_id].get("style", ""))
+        self.assertIn("labelBackgroundColor=#141122;", by_id[edge_id].get("style", ""))
+        self.assertIn("labelBackgroundColor=#201B36;", by_id[edge_bg_id].get("style", ""))
+        label_style = by_id[label_id].get("style", "")
+        self.assertIn("fontColor=#C5BDE2", label_style)  # muted_color
+        self.assertIn("fillColor=#141122;", label_style)  # edge_label_bg
+        frame = by_id[legend_id].get("style", "")
+        self.assertIn("fillColor=#201B36", frame)
+        self.assertIn("strokeColor=#6E63A6", frame)
+        all_styles = " ".join(c.get("style") or "" for c in by_id.values())
+        self.assertIn("fontColor=#E8E2D8", all_styles)  # legend_text_color
+        self.assertIn("fontColor=#ACA3CE", all_styles)  # legend_footnote_color
+
+    def test_pastel_technical_defaults_are_backwards_compatible(self) -> None:
+        p = drawio_kit.DiagramPage("Compat", preset="pastel-technical", width=640, height=420)
+        text_id = p.text(20, 20, 200, 20, "plain note")
+        edge_id = p.edge(points=[(20, 380), (300, 380)], label="events")
+        label_id = p.edge_label("hint", 300, 360)
+        legend_id = p.legend(340, 20, 280, [("flow", "sync")], footnote="fn")
+        by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
+
+        self.assertIn("fontColor=#334155", by_id[text_id].get("style", ""))
+        self.assertIn("labelBackgroundColor=#FFFFFF;", by_id[edge_id].get("style", ""))
+        label_style = by_id[label_id].get("style", "")
+        self.assertIn("fontColor=#404040", label_style)
+        self.assertIn("fillColor=#FFFFFF;", label_style)
+        frame = by_id[legend_id].get("style", "")
+        self.assertIn("fillColor=#FFFFFF", frame)
+        self.assertIn("strokeColor=#CBD5E1", frame)
+        all_styles = " ".join(c.get("style") or "" for c in by_id.values())
+        self.assertIn("fontColor=#1E293B", all_styles)
+        self.assertIn("fontColor=#334155", all_styles)
+        self.assertIn("fontColor=#64748B", all_styles)
+
+    def test_card_font_color_falls_back_to_preset_text_color(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            override = Path(tmp) / "tc.json"
+            override.write_text(
+                json.dumps(
+                    {
+                        "tc-brand": {
+                            "font": "Arial",
+                            "text_color": "#0F172A",
+                            "roles": {"hero": {"fill": "#EEEEEE", "stroke": "#555555"}},
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            p = drawio_kit.DiagramPage(
+                "TC",
+                preset="tc-brand",
+                width=400,
+                height=200,
+                presets_override=override,
+                include_user_config=False,
+            )
+            cid = p.card(20, 20, 260, 90, "Title", "Body", role="hero")
+            by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
+            self.assertIn("color:#0F172A", by_id[cid].get("value", ""))
 
     def test_custom_presets_deep_merge_and_minimal_preset(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -223,6 +392,106 @@ class DrawioKitTests(unittest.TestCase):
             self.assertFalse(called_build)
             self.assertEqual(target.read_bytes(), original_bytes)
             exp_mock.assert_called_once()
+
+    def test_edge_label_bg_none_disables_backdrop(self) -> None:
+        p = drawio_kit.DiagramPage("LblBg", preset="editorial-light", width=400, height=300)
+        none_id = p.edge_label("hint", 200, 150, bg=None)
+        default_id = p.edge_label("hint", 200, 230)
+        by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
+        self.assertIn("fillColor=none;", by_id[none_id].get("style", ""))
+        self.assertIn("fillColor=#F4EDE0;", by_id[default_id].get("style", ""))
+
+    def test_explicit_background_overrides_edge_label_defaults(self) -> None:
+        p = drawio_kit.DiagramPage("Ovr", preset="editorial-light", width=400, height=300, background="#0A0A0A")
+        self.assertEqual(p.edge_label_bg, "#0A0A0A")
+        edge_id = p.edge(points=[(20, 260), (300, 260)], label="x")
+        lbl_id = p.edge_label("y", 200, 230)
+        by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
+        self.assertIn("labelBackgroundColor=#0A0A0A;", by_id[edge_id].get("style", ""))
+        self.assertIn("fillColor=#0A0A0A;", by_id[lbl_id].get("style", ""))
+        # Empty-string label_bg means an explicitly transparent edge label backdrop.
+        p2 = drawio_kit.DiagramPage("Ovr2", preset="editorial-dark", width=400, height=300)
+        e2 = p2.edge(points=[(20, 260), (300, 260)], label="x", label_bg="")
+        by_id2 = {c.get("id"): c for c in p2.to_element().findall("mxGraphModel/root/mxCell")}
+        self.assertIn("labelBackgroundColor=none;", by_id2[e2].get("style", ""))
+
+    def test_string_explicit_bg_rect_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            override = Path(tmp) / "strbg.json"
+            override.write_text(
+                json.dumps({"strbg": {"font": "Arial", "background": "#FFFFFF", "explicit_bg_rect": "false"}}),
+                encoding="utf-8",
+            )
+            p = drawio_kit.DiagramPage(
+                "StrBg",
+                preset="strbg",
+                width=220,
+                height=160,
+                presets_override=override,
+                include_user_config=False,
+            )
+            self.assertEqual(_bg_rect_count(p), 0)
+            p_true = drawio_kit.DiagramPage(
+                "StrBgTrue",
+                preset="strbg",
+                width=220,
+                height=160,
+                explicit_bg_rect=True,
+                presets_override=override,
+                include_user_config=False,
+            )
+            self.assertEqual(_bg_rect_count(p_true), 1)
+
+    def test_box_unknown_role_falls_back_to_preset_legend_defaults(self) -> None:
+        p = drawio_kit.DiagramPage("Fb", preset="editorial-dark", width=400, height=300)
+        cid = p.box(40, 40, 200, 60, "Mystery", role="nonexistent")
+        by_id = {c.get("id"): c for c in p.to_element().findall("mxGraphModel/root/mxCell")}
+        style = by_id[cid].get("style", "")
+        self.assertIn("fillColor=#201B36", style)  # legend_fill
+        self.assertIn("strokeColor=#6E63A6", style)  # legend_stroke
+        self.assertIn("fontColor=#F6F1E6", style)  # text_color
+
+    def _full_editorial_book(self, preset_name: str) -> drawio_kit.DiagramBook:
+        book = drawio_kit.DiagramBook()
+        p = drawio_kit.DiagramPage("Editorial", preset=preset_name, width=800, height=712, include_user_config=False)
+        p.header("Editorial overview", "Factual subtitle line", "Eyebrow")
+        p.zone(40, 120, 720, 300, "Processing zone")
+        a = p.box(80, 170, 200, 70, "Ingest", role="blue")
+        b = p.box(340, 170, 200, 70, "Transform", role="teal")
+        c = p.card(80, 280, 640, 90, "Store", "Durable log and replicas", role="slate")
+        p.edge(a, b, label="queue", kind="blue", exit_port=(1, 0.5), entry_port=(0, 0.5))
+        p.edge(b, c, label="write", kind="teal", exit_port=(0.5, 1), entry_port=(0.5, 0))
+        p.edge_label("hint", 620, 250)
+        p.legend(40, 460, 340, [("flow", "sync call"), ("dash", "async hop")], footnote="note")
+        book.add_page(p)
+        return book
+
+    def test_validate_drawio_full_editorial_pages_zero_issues(self) -> None:
+        import validate_drawio
+
+        for preset_name in ("editorial-light", "editorial-dark"):
+            with tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp) / f"{preset_name}.drawio"
+                self._full_editorial_book(preset_name).write(target)
+                issues = validate_drawio.validate_file(target, check_no_yo=True)
+                self.assertEqual([i.format() for i in issues], [], f"{preset_name}: unexpected issues")
+
+    def test_wcag_contrast_anchors_for_editorial_presets(self) -> None:
+        presets = drawio_kit.load_presets(include_user_config=False)
+        for name in ("editorial-light", "editorial-dark"):
+            cfg = presets[name]
+            bg = cfg["background"]
+            for key in ("title_color", "subtitle_color", "eyebrow_color", "text_color", "muted_color"):
+                self.assertGreaterEqual(_contrast_ratio(cfg[key], bg), 4.5, f"{name} {key}")
+            for role, spec in cfg["roles"].items():
+                self.assertGreaterEqual(_contrast_ratio(spec["font"], spec["fill"]), 4.5, f"{name} {role} font")
+                self.assertGreaterEqual(_contrast_ratio(spec["stroke"], bg), 3.0, f"{name} {role} stroke")
+            self.assertGreaterEqual(
+                _contrast_ratio(cfg["legend_stroke"], cfg["legend_fill"]), 3.0, f"{name} legend stroke"
+            )
+            self.assertGreaterEqual(_contrast_ratio(cfg["legend_stroke"], bg), 3.0, f"{name} legend on bg")
+            for kind, spec in cfg["edges"].items():
+                self.assertGreaterEqual(_contrast_ratio(spec["stroke"], bg), 3.0, f"{name} edge {kind}")
 
 
 if __name__ == "__main__":

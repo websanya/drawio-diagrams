@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" compressed="false">
+  <diagram id="T5FsuCp7I7yWhvi7ZQKL" name="Event Pipeline">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" math="0" shadow="0" background="#F4EDE0" adaptiveColors="none" dx="800" pageWidth="800" dy="712" pageHeight="712">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-1" value="" style="rounded=0;fillColor=#F4EDE0;strokeColor=none;movable=0;resizable=0;selectable=0;connectable=0;pointerEvents=0;deletable=0;editable=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="800" height="712" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-8" value="HTTPS JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#A84B42;fontColor=#8F3B33;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#F4EDE0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="JCTdZOr1YUA4jBcScxRe-3" target="JCTdZOr1YUA4jBcScxRe-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-9" value="SQL write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#26756A;fontColor=#1B5A51;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#F4EDE0;exitX=0.2361;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="JCTdZOr1YUA4jBcScxRe-4" target="JCTdZOr1YUA4jBcScxRe-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-10" value="publish event" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#996116;fontColor=#7D4E0F;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#F4EDE0;exitX=0.7639;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="JCTdZOr1YUA4jBcScxRe-4" target="JCTdZOr1YUA4jBcScxRe-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-11" value="metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#6C6076;fontColor=#5B5066;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#F4EDE0;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2361;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="JCTdZOr1YUA4jBcScxRe-5" target="JCTdZOr1YUA4jBcScxRe-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-12" value="traces and logs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#6C6076;fontColor=#5B5066;strokeWidth=2;endArrow=block;endFill=1;startArrow=none;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#F4EDE0;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7639;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="JCTdZOr1YUA4jBcScxRe-6" target="JCTdZOr1YUA4jBcScxRe-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-3" value="&lt;div style=&quot;font-family:Arial;color:#241D2E;font-size:15px;line-height:1.25;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;color:#8F3B33;margin-bottom:6px;&quot;&gt;API gateway&lt;/div&gt;Terminates TLS, validates JWT tokens, and enforces per-client rate limits&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fillColor=#FAF0EE;strokeColor=#A84B42;strokeWidth=1.4;align=left;verticalAlign=middle;spacing=16;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="82" width="720" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-4" value="&lt;div style=&quot;font-family:Arial;color:#241D2E;font-size:15px;line-height:1.25;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;color:#2C4D75;margin-bottom:6px;&quot;&gt;Ingestion service&lt;/div&gt;Validates the schema, assigns an idempotency key, and writes to the durable log&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fillColor=#EDF2F7;strokeColor=#3C628F;strokeWidth=1.4;align=left;verticalAlign=middle;spacing=16;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="238" width="720" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-5" value="&lt;div style=&quot;font-family:Arial;color:#241D2E;font-size:15px;line-height:1.25;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;color:#1B5A51;margin-bottom:6px;&quot;&gt;Primary PostgreSQL store&lt;/div&gt;Transactional ledger and state&lt;br&gt;Read replicas serve dashboards&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fillColor=#E9F3EF;strokeColor=#26756A;strokeWidth=1.4;align=left;verticalAlign=middle;spacing=16;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="340" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-6" value="&lt;div style=&quot;font-family:Arial;color:#241D2E;font-size:15px;line-height:1.25;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;color:#7D4E0F;margin-bottom:6px;&quot;&gt;Async workers&lt;/div&gt;Webhooks, invoice PDFs, retries&lt;br&gt;Dead-letter queue after 5 attempts&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fillColor=#FAF3E3;strokeColor=#996116;strokeWidth=1.4;align=left;verticalAlign=middle;spacing=16;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="410" width="340" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-7" value="&lt;div style=&quot;font-family:Arial;color:#241D2E;font-size:15px;line-height:1.25;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;color:#3A3147;margin-bottom:6px;&quot;&gt;Metrics, logs, and traces&lt;/div&gt;Exports structured logs and OTLP spans with no PII fields&lt;/div&gt;" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fillColor=#FFFDF7;strokeColor=#8C7B63;strokeWidth=1.4;align=left;verticalAlign=middle;spacing=16;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="594" width="720" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="JCTdZOr1YUA4jBcScxRe-2" value="Order event pipeline" style="text;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=26;fontColor=#241D2E;fontStyle=1;align=left;verticalAlign=middle;spacing=0;fillColor=none;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="22" width="720" height="38" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

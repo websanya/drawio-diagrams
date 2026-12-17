@@ -75,6 +75,18 @@ The script renders an 1120 by 440 px canvas at 3x scale with `--embed-diagram`, 
 
 ![Delivery loop slide diagram](examples/slide-workflow.png)
 
+### 4. Paired light and dark themes using `editorial-light` and `editorial-dark`
+
+Both presets mirror every role and edge key in `pastel-technical`, so the same builder switches between warm paper light mode and deep plum dark mode by changing one `preset` argument.
+
+Source files: [`examples/editorial-light.drawio`](examples/editorial-light.drawio) | [`examples/editorial-dark.drawio`](examples/editorial-dark.drawio)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="examples/editorial-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="examples/editorial-light.png">
+  <img alt="Order event pipeline in editorial light and dark themes" src="examples/editorial-light.png">
+</picture>
+
 ---
 
 ## Why this skill exists
@@ -95,9 +107,9 @@ Most diagram generators pass nodes to an automatic layout engine and write synth
 
 | Script | Purpose |
 |---|---|
-| [`skills/drawio-diagrams/scripts/drawio_kit.py`](skills/drawio-diagrams/scripts/drawio_kit.py) | Builds native XML in four z-order layers from zones to edges, nodes, and labels, includes three presets, measures text with Pillow or built-in widths, and provides `run_build_cli` with `--build-only`, `--export-only`, and `--pages`. |
+| [`skills/drawio-diagrams/scripts/drawio_kit.py`](skills/drawio-diagrams/scripts/drawio_kit.py) | Builds native XML in four z-order layers from zones to edges, nodes, and labels, includes five presets, measures text with Pillow or built-in widths, and provides `run_build_cli` with `--build-only`, `--export-only`, and `--pages`. |
 | [`skills/drawio-diagrams/scripts/validate_drawio.py`](skills/drawio-diagrams/scripts/validate_drawio.py) | Checks XML structure, IDs, edges, bounds, overlaps, HTML text fit, and secrets; supports `--strict-warnings`, `--check-no-yo`, and `--json`. |
-| [`skills/drawio-diagrams/scripts/drawio_export.py`](skills/drawio-diagrams/scripts/drawio_export.py) | Exports PNG, SVG, PDF, and XML through Draw.io Desktop using Launch Services and `kqueue` on macOS, `xvfb-run` on headless Linux, and auto-detected paths on Windows. |
+| [`skills/drawio-diagrams/scripts/drawio_export.py`](skills/drawio-diagrams/scripts/drawio_export.py) | Exports PNG, SVG, PDF, and XML through Draw.io Desktop using Launch Services and `kqueue` on macOS, `xvfb-run` on headless Linux, and auto-detected paths on Windows, with stdlib artifact verification before transactional replacement. |
 
 ### Platform export notes
 

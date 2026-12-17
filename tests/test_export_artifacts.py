@@ -323,12 +323,17 @@ class LiveDrawioExportSmokeTests(unittest.TestCase):
 
             for name in ("01-overview.png", "02-workers.png"):
                 png_path = out_dir / name
+                drawio_export.verify_exported_artifact(png_path, "png", embed_diagram=True)
                 verify_png_decode_if_pillow_installed(png_path)
                 mx = extract_embedded_mxfile_from_png(png_path)
                 self.assertGreaterEqual(len(mx.findall("diagram")), 1)
 
-            svg1_root, svg1_mx = parse_svg_artifact(out_dir / "01-overview.svg", require_embedded=True)
-            svg2_root, svg2_mx = parse_svg_artifact(out_dir / "02-workers.svg", require_embedded=True)
+            svg1_path = out_dir / "01-overview.svg"
+            svg2_path = out_dir / "02-workers.svg"
+            drawio_export.verify_exported_artifact(svg1_path, "svg", embed_diagram=True)
+            drawio_export.verify_exported_artifact(svg2_path, "svg", embed_diagram=True)
+            svg1_root, svg1_mx = parse_svg_artifact(svg1_path, require_embedded=True)
+            svg2_root, svg2_mx = parse_svg_artifact(svg2_path, require_embedded=True)
             self.assertIsNotNone(svg1_mx)
             self.assertIsNotNone(svg2_mx)
 
@@ -340,7 +345,99 @@ class LiveDrawioExportSmokeTests(unittest.TestCase):
             self.assertNotIn("Overview Producer", svg2_text)
 
             for name in ("01-overview.pdf", "02-workers.pdf"):
-                verify_pdf_artifact(out_dir / name)
+                pdf_path = out_dir / name
+                drawio_export.verify_exported_artifact(pdf_path, "pdf")
+                verify_pdf_artifact(pdf_path)
+
+    def test_editorial_light_page_exports_with_embedded_payload_and_clean_border(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            book = drawio_kit.DiagramBook()
+            page = drawio_kit.DiagramPage("EditorialLight", preset="editorial-light", width=640, height=420)
+            page.header("Editorial Light", "v1.1.0 smoke", eyebrow="SMOKE")
+            card_a = page.card(40, 120, 240, 110, "Ingest", "Queue and fan out", role="blue")
+            card_b = page.card(360, 120, 240, 110, "Workers", "Process events", role="teal")
+            page.edge(card_a, card_b, label="events", exit_port=(1, 0.5), entry_port=(0, 0.5))
+            page.zone(40, 270, 280, 110, "Runtime")
+            page.legend(360, 270, 240, [("flow", "sync flow"), ("dash", "async hop")])
+            book.add_page(page)
+            src = tmp_dir / "editorial.drawio"
+            book.write(src)
+
+            out_dir = tmp_dir / "out"
+            exported = drawio_export.export_drawio(
+                src, out_dir=out_dir, formats=("png", "svg"), scale=2, border=15, embed_diagram=True
+            )
+            self.assertEqual([p.name for p in exported], ["editorial.png", "editorial.svg"])
+            png_path, svg_path = exported
+
+            drawio_export.verify_exported_artifact(png_path, "png", embed_diagram=True)
+            drawio_export.verify_exported_artifact(svg_path, "svg", embed_diagram=True)
+
+            mx_png = extract_embedded_mxfile_from_png(png_path)
+            self.assertGreaterEqual(len(mx_png.findall("diagram")), 1)
+
+            svg_root, svg_mx = parse_svg_artifact(svg_path, require_embedded=True)
+            self.assertIsNotNone(svg_mx)
+            self.assertIn("Ingest", _svg_all_text(svg_root))
+
+            try:
+                from PIL import Image
+            except ImportError:
+                self.skipTest("Pillow is required for editorial corner-pixel checks")
+            with Image.open(png_path) as img:
+                rgb = img.convert("RGB")
+                width, height = rgb.size
+                expected = (0xF4, 0xED, 0xE0)
+                for corner in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
+                    pixel = rgb.getpixel(corner)
+                    for channel, target in zip(pixel, expected, strict=True):
+                        self.assertLessEqual(abs(channel - target), 4, f"corner {corner} drift > 4")
+
+    def test_editorial_dark_page_exports_with_embedded_payload_and_clean_border(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            book = drawio_kit.DiagramBook()
+            page = drawio_kit.DiagramPage("EditorialDark", preset="editorial-dark", width=640, height=420)
+            page.header("Editorial Dark", "v1.1.0 smoke", eyebrow="SMOKE")
+            card_a = page.card(40, 120, 240, 110, "Ingest", "Queue and fan out", role="blue")
+            card_b = page.card(360, 120, 240, 110, "Workers", "Process events", role="teal")
+            page.edge(card_a, card_b, label="events", exit_port=(1, 0.5), entry_port=(0, 0.5))
+            page.zone(40, 270, 280, 110, "Runtime")
+            page.legend(360, 270, 240, [("flow", "sync flow"), ("dash", "async hop")])
+            book.add_page(page)
+            src = tmp_dir / "editorial.drawio"
+            book.write(src)
+
+            out_dir = tmp_dir / "out"
+            exported = drawio_export.export_drawio(
+                src, out_dir=out_dir, formats=("png", "svg"), scale=2, border=15, embed_diagram=True
+            )
+            self.assertEqual([p.name for p in exported], ["editorial.png", "editorial.svg"])
+            png_path, svg_path = exported
+
+            drawio_export.verify_exported_artifact(png_path, "png", embed_diagram=True)
+            drawio_export.verify_exported_artifact(svg_path, "svg", embed_diagram=True)
+
+            mx_png = extract_embedded_mxfile_from_png(png_path)
+            self.assertGreaterEqual(len(mx_png.findall("diagram")), 1)
+
+            svg_root, svg_mx = parse_svg_artifact(svg_path, require_embedded=True)
+            self.assertIsNotNone(svg_mx)
+            self.assertIn("Ingest", _svg_all_text(svg_root))
+
+            try:
+                from PIL import Image
+            except ImportError:
+                self.skipTest("Pillow is required for editorial corner-pixel checks")
+            with Image.open(png_path) as img:
+                rgb = img.convert("RGB")
+                width, height = rgb.size
+                expected = (0x14, 0x11, 0x22)
+                for corner in ((0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)):
+                    pixel = rgb.getpixel(corner)
+                    for channel, target in zip(pixel, expected, strict=True):
+                        self.assertLessEqual(abs(channel - target), 4, f"corner {corner} drift > 4")
 
     def test_single_page_index_targets_requested_page(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -353,6 +450,7 @@ class LiveDrawioExportSmokeTests(unittest.TestCase):
                 embed_diagram=True,
             )
             self.assertEqual([p.name for p in exported], ["multipage-p2.svg"])
+            drawio_export.verify_exported_artifact(exported[0], "svg", embed_diagram=True)
             svg_root, embedded = parse_svg_artifact(exported[0], require_embedded=True)
             self.assertIsNotNone(embedded)
             svg_text = _svg_all_text(svg_root)
@@ -393,6 +491,8 @@ class LiveDrawioExportSmokeTests(unittest.TestCase):
 
             png_path = out_dir / "01-overview.png"
             svg_path = out_dir / "01-overview.svg"
+            drawio_export.verify_exported_artifact(png_path, "png", embed_diagram=True)
+            drawio_export.verify_exported_artifact(svg_path, "svg", embed_diagram=True)
             verify_png_decode_if_pillow_installed(png_path)
             extract_embedded_mxfile_from_png(png_path)
 

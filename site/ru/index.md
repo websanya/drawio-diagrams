@@ -8,7 +8,7 @@ drawio-diagrams дает ИИ-агентам ручную раскладку п�
 
 ### `drawio_kit.py` (Генератор)
 
-Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям (зоны, связи, узлы, подписи). Включает три пресета (pastel-technical, architecture-classic, slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.
+Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям (зоны, связи, узлы, подписи). Включает пять пресетов (pastel-technical, editorial-light, editorial-dark, architecture-classic, slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.
 
 ### `validate_drawio.py` (Валидатор)
 
@@ -16,7 +16,7 @@ drawio-diagrams дает ИИ-агентам ручную раскладку п�
 
 ### `drawio_export.py` (Экспортер)
 
-Выгружает PNG, SVG, PDF и XML через Draw.io Desktop. На macOS запускает приложение через open -a и kqueue NOTE_EXITSTATUS в обход electron/electron#52815, на headless Linux оборачивает запуск в xvfb-run, на Windows ищет draw.io.exe и подменяет файлы атомарно.
+Выгружает PNG, SVG, PDF и XML через Draw.io Desktop. На macOS запускает приложение через open -a и kqueue NOTE_EXITSTATUS в обход electron/electron#52815, на headless Linux оборачивает запуск в xvfb-run, проверяет структуру PNG/SVG/PDF/XML до транзакционной замены и ищет draw.io.exe на Windows.
 
 ## Установка в агент
 
@@ -52,6 +52,8 @@ npx agentic-awesome-skills --claude --skills drawio-diagrams
 
 Каждый пример собран скриптом examples/build_examples.py, прошел validate_drawio.py с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence.
 
+- [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.)
+- [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.)
 - [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.)
 - [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.)
 

@@ -4,6 +4,19 @@ All notable changes to `drawio-diagrams` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-17
+
+### Added
+- Built-in paired `editorial-light` (warm archival paper `#F4EDE0`) and `editorial-dark` (deep plum `#141122`) presets in `drawio_kit.py`, inspired by NeoRetro themes, with 1-to-1 `roles` and `edges` key parity with `pastel-technical` and WCAG-verified text (>= 4.5:1) and stroke (>= 3:1) contrast.
+- Public `verify_exported_artifact(path, fmt, *, embed_diagram=False, uncompressed=False)` helper in `drawio_export.py` using Python standard library modules only: verifies PNG signatures, chunk CRCs, IHDR/IDAT/IEND framing, and bounded `tEXt`/`zTXt`/`iTXt` embedded XML; SVG root, positive dimensions, and `content` attribute; PDF `%PDF-`, `startxref`, and `%%EOF`; and XML `<mxfile>` / `<mxGraphModel>` structure (including plaintext `<root>` checks when `uncompressed=True`). Embedded diagram payloads inside PDF files are not parsed without third-party libraries.
+- Paired `examples/editorial-light.drawio` and `examples/editorial-dark.drawio` examples (plus rendered PNGs) in `examples/build_examples.py` and live Draw.io Desktop export smoke tests covering both editorial presets.
+- Optional `label_bg` parameter on `DiagramPage.edge()` and `adaptive_colors` preset support emitting `adaptiveColors="none"` on `<mxGraphModel>`.
+
+### Changed
+- Made `DiagramPage` primitives (`text()`, `edge_label()`, `edge()`, `legend()`, `card()`, and `box()` fallback) inherit theme colors and background from the active preset while preserving backwards compatibility for existing presets and explicit `edge_label(bg=None)` transparency.
+- Changed `DiagramPage(explicit_bg_rect=...)` default from `False` to `None` so presets can opt in (`editorial-light` and `editorial-dark` enable a non-interactive `pointerEvents=0;deletable=0;editable=0` background rectangle by default).
+- Made multi-file `export_drawio()` runs transactional: all sibling temp files are exported and structurally verified before committing `os.replace`, so a broken artifact or dropped `--embed-diagram` payload never overwrites previously valid outputs.
+
 ## [1.0.1] - 2026-12-04
 
 ### Added

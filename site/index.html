@@ -105,7 +105,7 @@
         "@id": "https://websanya.ru/#/schema/person/d2396e7429f1981ab0b746873ae3a117"
       },
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-04",
+      "dateModified": "2026-12-17",
       "relatedLink": [
         "https://websanya.github.io/throne-sentinel/",
         "https://aaskills.tech/",
@@ -134,12 +134,12 @@
       "programmingLanguage": "Python",
       "operatingSystem": "macOS, Linux, Windows",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "1.0.1",
+      "softwareVersion": "1.1.0",
       "datePublished": "2026-12-04",
-      "dateModified": "2026-12-04",
+      "dateModified": "2026-12-17",
       "license": "https://opensource.org/license/mit",
-      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1",
-      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.0.1",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.1.0",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.1.0",
       "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
       "softwareRequirements": "Python 3.10+ standard library. Optional Pillow for exact TTF metrics and Draw.io Desktop for PNG, SVG, and PDF export.",
       "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
@@ -249,7 +249,7 @@
       </nav>
 
       <section class="hero">
-        <span class="eyebrow">v1.0.1 · Agent Skill · MIT</span>
+        <span class="eyebrow">v1.1.0 · Agent Skill · MIT</span>
         <h1>Editable .drawio diagrams with zero edge crossings</h1>
         <p class="lead">drawio-diagrams gives AI coding agents manual flow layout, uncompressed Electron XML with random 20-character IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. Works across Antigravity, Claude Code, Codex, Cursor, and Gemini CLI.</p>
         <div class="pill-row">
@@ -276,7 +276,7 @@
         <article class="card">
           <span class="card-tag">Builder</span>
           <h3><code>drawio_kit.py</code></h3>
-          <p>Writes uncompressed UTF-8 XML with compressed=&quot;false&quot; and host=&quot;Electron&quot; across four z-order layers (zones, edges, nodes, labels). Ships three presets (pastel-technical, architecture-classic, slide-clean) and run_build_cli with --build-only, --export-only, and --pages.</p>
+          <p>Writes uncompressed UTF-8 XML with compressed=&quot;false&quot; and host=&quot;Electron&quot; across four z-order layers (zones, edges, nodes, labels). Ships five presets (pastel-technical, editorial-light, editorial-dark, architecture-classic, slide-clean) and run_build_cli with --build-only, --export-only, and --pages.</p>
         </article>
         <article class="card">
           <span class="card-tag">Validator</span>
@@ -286,7 +286,7 @@
         <article class="card">
           <span class="card-tag">Exporter</span>
           <h3><code>drawio_export.py</code></h3>
-          <p>Exports PNG, SVG, PDF, and XML through Draw.io Desktop. Uses Launch Services (open -a) plus kqueue NOTE_EXITSTATUS on macOS to avoid electron/electron#52815, wraps headless Linux in xvfb-run, detects draw.io.exe on Windows, and replaces targets atomically.</p>
+          <p>Exports PNG, SVG, PDF, and XML through Draw.io Desktop. Uses Launch Services (open -a) plus kqueue NOTE_EXITSTATUS on macOS to avoid electron/electron#52815, wraps headless Linux in xvfb-run, verifies PNG/SVG/PDF/XML structure before transactional replacement, and detects draw.io.exe on Windows.</p>
         </article>
         </div>
       </section>
@@ -339,6 +339,20 @@
         <h2>Rendered diagram examples</h2>
         <p class="section-intro">Each example below comes from examples/build_examples.py, passes validate_drawio.py with --strict-warnings, and opens cleanly in Draw.io Desktop and Confluence macros.</p>
         <div class="example-stack">
+        <figure class="example-card">
+          <img src="assets/editorial-dark.webp" alt="Order event pipeline diagram in the editorial-dark preset on deep plum canvas" width="1440" height="1288" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio">examples/editorial-dark.drawio</a>
+          </figcaption>
+        </figure>
+        <figure class="example-card">
+          <img src="assets/editorial-light.webp" alt="Order event pipeline diagram in the editorial-light preset on warm paper canvas" width="1440" height="1288" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio">examples/editorial-light.drawio</a>
+          </figcaption>
+        </figure>
         <figure class="example-card">
           <img src="assets/event-pipeline.webp" alt="Order event pipeline diagram using the default pastel-technical preset" width="1440" height="1323" loading="lazy" decoding="async">
           <figcaption>

@@ -58,6 +58,9 @@ _FALLBACK_WIDTH_SCALE: dict[str, float] = {
 
 _OPEN_ARROWS = frozenset({"none", "open", "openThin"})
 
+# Sentinel: distinguishes "bg not passed" from an explicit bg=None in edge_label().
+_UNSET = object()
+
 _FONT_CACHE: dict[tuple[str, int, bool, bool], tuple[object, float] | None] = {}
 _LINUX_FONT_INDEX: dict[str, Path] | None = None
 
@@ -91,6 +94,88 @@ PRESETS: dict[str, dict] = {
             "purple": {"stroke": "#7C3AED", "font": "#6D28D9"},
             "amber": {"stroke": "#B45309", "font": "#A16207"},
             "dash": {"stroke": "#64748B", "font": "#475569", "dashed": True},
+        },
+    },
+    "editorial-light": {
+        "font": "Arial",
+        "background": "#F4EDE0",
+        "title_color": "#241D2E",
+        "subtitle_color": "#6C6076",
+        "eyebrow_color": "#A84B42",
+        "text_color": "#241D2E",
+        "muted_color": "#5B5066",
+        "edge_label_bg": "#F4EDE0",
+        "legend_fill": "#FFFDF7",
+        "legend_stroke": "#8C7B63",
+        "legend_title_color": "#241D2E",
+        "legend_text_color": "#3A3147",
+        "legend_footnote_color": "#6C6076",
+        "grid": True,
+        "grid_size": 10,
+        "explicit_bg_rect": True,
+        "adaptive_colors": "none",
+        "roles": {
+            "blue": {"fill": "#EDF2F7", "stroke": "#3C628F", "accent": "#2C4D75", "font": "#241D2E"},
+            "teal": {"fill": "#E9F3EF", "stroke": "#26756A", "accent": "#1B5A51", "font": "#241D2E"},
+            "purple": {"fill": "#FAF0EE", "stroke": "#A84B42", "accent": "#8F3B33", "font": "#241D2E"},
+            "amber": {"fill": "#FAF3E3", "stroke": "#996116", "accent": "#7D4E0F", "font": "#241D2E"},
+            "slate": {"fill": "#FFFDF7", "stroke": "#8C7B63", "accent": "#3A3147", "font": "#241D2E"},
+            "zone": {
+                "fill": "#FAF4E8",
+                "stroke": "#8C7B63",
+                "accent": "#5B5066",
+                "font": "#5B5066",
+                "dashed": True,
+            },
+        },
+        "edges": {
+            "flow": {"stroke": "#6C6076", "font": "#3A3147"},
+            "blue": {"stroke": "#3C628F", "font": "#2C4D75"},
+            "teal": {"stroke": "#26756A", "font": "#1B5A51"},
+            "purple": {"stroke": "#A84B42", "font": "#8F3B33"},
+            "amber": {"stroke": "#996116", "font": "#7D4E0F"},
+            "dash": {"stroke": "#6C6076", "font": "#5B5066", "dashed": True},
+        },
+    },
+    "editorial-dark": {
+        "font": "Arial",
+        "background": "#141122",
+        "title_color": "#F6F1E6",
+        "subtitle_color": "#ACA3CE",
+        "eyebrow_color": "#E27996",
+        "text_color": "#F6F1E6",
+        "muted_color": "#C5BDE2",
+        "edge_label_bg": "#141122",
+        "legend_fill": "#201B36",
+        "legend_stroke": "#6E63A6",
+        "legend_title_color": "#F6F1E6",
+        "legend_text_color": "#E8E2D8",
+        "legend_footnote_color": "#ACA3CE",
+        "grid": True,
+        "grid_size": 10,
+        "explicit_bg_rect": True,
+        "adaptive_colors": "none",
+        "roles": {
+            "blue": {"fill": "#1C243D", "stroke": "#7EA6E0", "accent": "#9EC0F2", "font": "#F6F1E6"},
+            "teal": {"fill": "#172B35", "stroke": "#56D4CA", "accent": "#7CE3DA", "font": "#F6F1E6"},
+            "purple": {"fill": "#2D1E36", "stroke": "#E27996", "accent": "#F09AB2", "font": "#F6F1E6"},
+            "amber": {"fill": "#2E2524", "stroke": "#EBC25E", "accent": "#F5D684", "font": "#F6F1E6"},
+            "slate": {"fill": "#201B36", "stroke": "#7569AD", "accent": "#D6CEEE", "font": "#F6F1E6"},
+            "zone": {
+                "fill": "#1B1633",
+                "stroke": "#6E63A6",
+                "accent": "#ACA3CE",
+                "font": "#C5BDE2",
+                "dashed": True,
+            },
+        },
+        "edges": {
+            "flow": {"stroke": "#ACA3CE", "font": "#E8E2D8"},
+            "blue": {"stroke": "#7EA6E0", "font": "#9EC0F2"},
+            "teal": {"stroke": "#56D4CA", "font": "#7CE3DA"},
+            "purple": {"stroke": "#E27996", "font": "#F09AB2"},
+            "amber": {"stroke": "#EBC25E", "font": "#F5D684"},
+            "dash": {"stroke": "#ACA3CE", "font": "#C5BDE2", "dashed": True},
         },
     },
     "architecture-classic": {
@@ -414,7 +499,7 @@ class DiagramPage:
         grid: bool | None = None,
         grid_size: int | None = None,
         background: str | None = None,
-        explicit_bg_rect: bool = False,
+        explicit_bg_rect: bool | None = None,
         presets_override: Path | None = None,
         include_user_config: bool = True,
         check_bounds: bool = True,
@@ -446,6 +531,9 @@ class DiagramPage:
         self._label_cells: list[ET.Element] = []
         self.rects: dict[str, Rect] = {}
 
+        if explicit_bg_rect is None:
+            raw = self.preset.get("explicit_bg_rect", False)
+            explicit_bg_rect = raw if isinstance(raw, bool) else False
         if explicit_bg_rect and width is not None and height is not None:
             self._append_vertex(
                 "",
@@ -453,10 +541,20 @@ class DiagramPage:
                 0,
                 width,
                 height,
-                f"rounded=0;fillColor={self.background};strokeColor=none;movable=0;resizable=0;selectable=0;connectable=0;",
+                f"rounded=0;fillColor={self.background};strokeColor=none;movable=0;resizable=0;"
+                f"selectable=0;connectable=0;pointerEvents=0;deletable=0;editable=0;",
                 layer="bg",
                 record_rect=False,
             )
+
+        preset_bg = self.preset.get("background", "#FFFFFF")
+        preset_lbl_bg = self.preset.get("edge_label_bg")
+        if background is not None and (preset_lbl_bg is None or preset_lbl_bg == preset_bg):
+            self.edge_label_bg = self.background
+        elif preset_lbl_bg is not None:
+            self.edge_label_bg = preset_lbl_bg
+        else:
+            self.edge_label_bg = self.background
 
     def _next_id(self) -> str:
         self._seq += 1
@@ -596,8 +694,9 @@ class DiagramPage:
         cfg = self._role_cfg(role, required=True)
         fill = cfg["fill"]
         stroke = cfg["stroke"]
-        accent = cfg.get("accent", cfg.get("font", "#12213A"))
-        font_color = cfg.get("font", "#12213A")
+        default_text_color = self.preset.get("text_color", "#12213A")
+        accent = cfg.get("accent", cfg.get("font", default_text_color))
+        font_color = cfg.get("font", default_text_color)
         title_lines = _normalize_lines(title)
         body_lines = _normalize_lines(body)
         title_label = " ".join(title_lines) or role
@@ -669,9 +768,15 @@ class DiagramPage:
         eff_fs = font_size if font_size is not None else int(cfg.get("font_size", 13))
         eff_bold = bold if bold is not None else bool(cfg.get("bold", False))
         eff_align = align or cfg.get("align", "center")
-        eff_fill = fill if fill is not None else cfg.get("fill", "#FFFFFF")
-        eff_stroke = stroke if stroke is not None else cfg.get("stroke", "#475569")
-        eff_color = color if color is not None else cfg.get("font", "#111111")
+        if cfg:
+            fallback_fill, fallback_stroke, fallback_font = "#FFFFFF", "#475569", "#111111"
+        else:
+            fallback_fill = self.preset.get("legend_fill", "#FFFFFF")
+            fallback_stroke = self.preset.get("legend_stroke", "#475569")
+            fallback_font = self.preset.get("text_color", "#111111")
+        eff_fill = fill if fill is not None else cfg.get("fill", fallback_fill)
+        eff_stroke = stroke if stroke is not None else cfg.get("stroke", fallback_stroke)
+        eff_color = color if color is not None else cfg.get("font", fallback_font)
 
         self._assert_bounds(" ".join(lines)[:40] or role, x, y, w, h)
         pad_y = padding + (12 if eff_shape == "cylinder" else 0)
@@ -789,7 +894,7 @@ class DiagramPage:
         text: str | Sequence[str],
         *,
         font_size: int = 13,
-        color: str = "#334155",
+        color: str | None = None,
         bold: bool = False,
         italic: bool = False,
         align: str = "left",
@@ -799,6 +904,7 @@ class DiagramPage:
         extra: str = "",
     ) -> str:
         """Add a borderless text label or annotation."""
+        eff_color = color if color is not None else self.preset.get("text_color", "#334155")
         lines = _normalize_lines(text)
         if check_bounds:
             self._assert_bounds(" ".join(lines)[:40] or "text", x, y, w, h)
@@ -807,7 +913,7 @@ class DiagramPage:
         fill_part = f"fillColor={bg};" if bg else "fillColor=none;"
         style = (
             f"text;html=1;whiteSpace=wrap;fontFamily={self.font};fontSize={font_size};"
-            f"fontColor={color};fontStyle={font_style};align={align};verticalAlign=middle;"
+            f"fontColor={eff_color};fontStyle={font_style};align={align};verticalAlign=middle;"
             f"spacing=0;{fill_part}strokeColor=none;shadow=0;{extra}"
         )
         return self._append_vertex(value, x, y, w, h, style, layer=layer, record_rect=False)
@@ -819,17 +925,21 @@ class DiagramPage:
         y_line: float,
         *,
         side: str = "above",
-        color: str = "#404040",
+        color: str | None = None,
         font_size: int = 12,
         italic: bool = True,
         bold: bool = False,
-        bg: str = "#FFFFFF",
+        bg: str | object | None = _UNSET,
         x: float | None = None,
     ) -> str:
         """Place a clean opaque-backed label beside a straight edge segment."""
         norm = _normalize_lines(lines)
         if not norm:
             raise ValueError("edge_label requires non-empty text.")
+        eff_color = color if color is not None else self.preset.get("muted_color", "#404040")
+        eff_bg = self.edge_label_bg if bg is _UNSET else bg
+        if eff_bg is not None and not isinstance(eff_bg, str):
+            raise TypeError(f"edge_label bg must be str or None, got {type(bg).__name__}")
         lh = round(font_size * 1.28)
         h = len(norm) * lh + 2
         w = max(measure_text(line, font_size, self.font, bold=bold, italic=italic) for line in norm) + 12
@@ -847,11 +957,11 @@ class DiagramPage:
             h,
             norm,
             font_size=font_size,
-            color=color,
+            color=eff_color,
             bold=bold,
             italic=italic,
             align="center" if x is None else "left",
-            bg=bg,
+            bg=eff_bg,
             layer="labels",
         )
 
@@ -873,6 +983,7 @@ class DiagramPage:
         italic: bool = False,
         stroke: str | None = None,
         font_color: str | None = None,
+        label_bg: str | None = None,
         arc_size: int = 12,
         extra: str = "",
     ) -> str:
@@ -887,6 +998,7 @@ class DiagramPage:
         eff_stroke = stroke or cfg.get("stroke", "#4F6272")
         eff_font = font_color or cfg.get("font", "#404040")
         eff_dashed = cfg.get("dashed", False) if dashed is None else dashed
+        eff_label_bg = self.edge_label_bg if label_bg is None else ("none" if label_bg == "" else label_bg)
 
         parts = [
             "edgeStyle=orthogonalEdgeStyle",
@@ -907,7 +1019,7 @@ class DiagramPage:
             f"startFill={0 if start in _OPEN_ARROWS else 1}",
             "endSize=8",
             "startSize=8",
-            "labelBackgroundColor=#FFFFFF",
+            f"labelBackgroundColor={eff_label_bg}",
         ]
         if eff_dashed:
             parts.extend(["dashed=1", "dashPattern=6 4"])
@@ -981,20 +1093,26 @@ class DiagramPage:
                     )
         # Placed on bg_frame (above zones, below edges) with container=1 so zones never cover it
         # and legend sample edges render cleanly on top of the legend box.
+        legend_fill = self.preset.get("legend_fill", "#FFFFFF")
+        legend_stroke = self.preset.get("legend_stroke", "#CBD5E1")
+        legend_title_color = self.preset.get("legend_title_color", "#1E293B")
+        legend_text_color = self.preset.get("legend_text_color", "#334155")
+        legend_footnote_color = self.preset.get("legend_footnote_color", "#64748B")
         frame = self._append_vertex(
             "",
             x,
             y,
             w,
             h,
-            "rounded=1;arcSize=8;absoluteArcSize=1;container=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.2;shadow=0;",
+            "rounded=1;arcSize=8;absoluteArcSize=1;container=1;"
+            f"fillColor={legend_fill};strokeColor={legend_stroke};strokeWidth=1.2;shadow=0;",
             layer="bg_frame",
         )
-        self.text(x + 12, y + 8, w - 24, 18, title, font_size=12, color="#1E293B", bold=True, align="left")
+        self.text(x + 12, y + 8, w - 24, 18, title, font_size=12, color=legend_title_color, bold=True, align="left")
         cur_y = y + 36
         for kind, desc in items:
             self.edge(points=[(x + 14, cur_y), (x + 64, cur_y)], kind=kind, stroke_width=2.0)
-            self.text(x + 74, cur_y - 9, w - 86, 18, desc, font_size=12, color="#334155", align="left")
+            self.text(x + 74, cur_y - 9, w - 86, 18, desc, font_size=12, color=legend_text_color, align="left")
             cur_y += 24
         if foot_lines:
             self.text(
@@ -1004,7 +1122,7 @@ class DiagramPage:
                 len(foot_lines) * 16,
                 foot_lines,
                 font_size=11,
-                color="#64748B",
+                color=legend_footnote_color,
                 align="left",
             )
         return frame
@@ -1026,6 +1144,8 @@ class DiagramPage:
             "shadow": "0",
             "background": self.background,
         }
+        if isinstance(self.preset.get("adaptive_colors"), str) and self.preset["adaptive_colors"].strip():
+            model_attrs["adaptiveColors"] = self.preset["adaptive_colors"].strip()
         if self.width is not None:
             model_attrs["dx"] = _fmt_num(self.width)
             model_attrs["pageWidth"] = _fmt_num(self.width)

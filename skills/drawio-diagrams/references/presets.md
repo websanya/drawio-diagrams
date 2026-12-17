@@ -108,6 +108,66 @@ or Google Slides.
 
 ---
 
+## 4. `editorial-light` and `editorial-dark`
+
+Use this paired theme set (inspired by NeoRetro Light and Dark) for README files
+with light and dark `<picture>` blocks, documentation portals with dark mode,
+engineering blogs, and dark-background slides. Both presets share the exact same
+six `roles` (`blue`, `teal`, `purple`, `amber`, `slate`, `zone`) and six `edges`
+(`flow`, `blue`, `teal`, `purple`, `amber`, `dash`) as `pastel-technical`, so
+any `pastel-technical` script switches themes by changing one `preset` argument.
+
+- **Canvas and export theme.** Both presets set `adaptive_colors: "none"` and
+  enable an opaque non-interactive background rectangle (`explicit_bg_rect: true`
+  with `pointerEvents=0;deletable=0;editable=0`) whenever canvas width and
+  height are set, so SVG viewers and embeds that ignore `mxGraphModel@background`
+  still render the intended backdrop without blocking marquee selection in
+  Draw.io Desktop. Pass `explicit_bg_rect=False` when you need `--crop` on PDF
+  exports or an unbounded page. Always export both presets with the default
+  `--theme light` (never `--theme dark`), because Draw.io Desktop's CLI dark
+  theme flag inverts baked hex colors.
+- **`editorial-light` palette (`#F4EDE0` warm paper background, `#241D2E` ink, `#6C6076` muted, `#A84B42` eyebrow, `#FFFDF7` legend on `#8C7B63` stroke).**
+
+| Role | Fill | Stroke | Accent | Font |
+|---|---|---|---|---|
+| `blue` | `#EDF2F7` | `#3C628F` | `#2C4D75` | `#241D2E` |
+| `teal` | `#E9F3EF` | `#26756A` | `#1B5A51` | `#241D2E` |
+| `purple` | `#FAF0EE` | `#A84B42` | `#8F3B33` | `#241D2E` |
+| `amber` | `#FAF3E3` | `#996116` | `#7D4E0F` | `#241D2E` |
+| `slate` | `#FFFDF7` | `#8C7B63` | `#3A3147` | `#241D2E` |
+| `zone` | `#FAF4E8` | `#8C7B63` | `#5B5066` | `#5B5066` |
+
+- **`editorial-dark` palette (`#141122` deep plum background, `#F6F1E6` ink, `#ACA3CE` muted, `#E27996` eyebrow, `#201B36` legend on `#6E63A6` stroke).**
+
+| Role | Fill | Stroke | Accent | Font |
+|---|---|---|---|---|
+| `blue` | `#1C243D` | `#7EA6E0` | `#9EC0F2` | `#F6F1E6` |
+| `teal` | `#172B35` | `#56D4CA` | `#7CE3DA` | `#F6F1E6` |
+| `purple` | `#2D1E36` | `#E27996` | `#F09AB2` | `#F6F1E6` |
+| `amber` | `#2E2524` | `#EBC25E` | `#F5D684` | `#F6F1E6` |
+| `slate` | `#201B36` | `#7569AD` | `#D6CEEE` | `#F6F1E6` |
+| `zone` | `#1B1633` | `#6E63A6` | `#ACA3CE` | `#C5BDE2` |
+
+- **Recommended export.** `--formats png,svg --scale 2 --border 15 --theme light --embed-diagram`.
+
+---
+
+## Optional theme chrome keys for custom presets
+
+Custom presets in `~/.config/drawio-diagrams/presets.json` or `--presets-file`
+can override any of the following top-level keys:
+
+| Key | Purpose |
+|---|---|
+| `text_color`, `muted_color` | Default font colors for `text()`, `edge_label()`, and card/box fallbacks |
+| `edge_label_bg` | Default opaque backdrop for `edge()` and `edge_label()` (defaults to canvas `background`) |
+| `legend_fill`, `legend_stroke` | Fill and border colors for `legend()` frames and unknown `box()` role fallback |
+| `legend_title_color`, `legend_text_color`, `legend_footnote_color` | Text colors inside `legend()` |
+| `explicit_bg_rect` | Boolean (`true` or `false`); enables a locked full-canvas background rectangle by default |
+| `adaptive_colors` | Emits `adaptiveColors="..."` on `<mxGraphModel>` (for example `"none"`) |
+
+---
+
 ## Local brand overrides for private or team palettes
 
 Never hardcode private client or corporate palettes in the public skill. Store

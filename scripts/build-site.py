@@ -22,8 +22,8 @@ SITE_DIR = REPO_ROOT / "site"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 
 # Explicit release metadata checked against the top versioned entry in CHANGELOG.md
-RELEASE_VERSION = "1.0.1"
-RELEASE_DATE = "2026-12-04"
+RELEASE_VERSION = "1.1.0"
+RELEASE_DATE = "2026-12-17"
 DATE_PUBLISHED = "2026-12-04"
 
 HUB_ORIGIN = "https://websanya.github.io/"
@@ -144,8 +144,9 @@ COPY = {
                 "Builder",
                 "drawio_kit.py",
                 'Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across four '
-                "z-order layers (zones, edges, nodes, labels). Ships three presets (pastel-technical, "
-                "architecture-classic, slide-clean) and run_build_cli with --build-only, --export-only, and --pages.",
+                "z-order layers (zones, edges, nodes, labels). Ships five presets (pastel-technical, "
+                "editorial-light, editorial-dark, architecture-classic, slide-clean) and run_build_cli "
+                "with --build-only, --export-only, and --pages.",
             ),
             (
                 "Validator",
@@ -159,7 +160,8 @@ COPY = {
                 "drawio_export.py",
                 "Exports PNG, SVG, PDF, and XML through Draw.io Desktop. Uses Launch Services (open -a) "
                 "plus kqueue NOTE_EXITSTATUS on macOS to avoid electron/electron#52815, wraps headless Linux "
-                "in xvfb-run, detects draw.io.exe on Windows, and replaces targets atomically.",
+                "in xvfb-run, verifies PNG/SVG/PDF/XML structure before transactional replacement, and detects "
+                "draw.io.exe on Windows.",
             ),
         ],
         "sec_install_title": "Install for your coding agent",
@@ -196,6 +198,24 @@ COPY = {
             "--strict-warnings, and opens cleanly in Draw.io Desktop and Confluence macros."
         ),
         "examples": [
+            (
+                "editorial-dark.webp",
+                1440,
+                1288,
+                "Order event pipeline diagram in the editorial-dark preset on deep plum canvas",
+                "Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.",
+                "examples/editorial-dark.drawio",
+                f"{REPO_URL}/blob/main/examples/editorial-dark.drawio",
+            ),
+            (
+                "editorial-light.webp",
+                1440,
+                1288,
+                "Order event pipeline diagram in the editorial-light preset on warm paper canvas",
+                "Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.",
+                "examples/editorial-light.drawio",
+                f"{REPO_URL}/blob/main/examples/editorial-light.drawio",
+            ),
             (
                 "event-pipeline.webp",
                 1440,
@@ -349,8 +369,9 @@ COPY = {
                 "Генератор",
                 "drawio_kit.py",
                 'Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям '
-                "(зоны, связи, узлы, подписи). Включает три пресета (pastel-technical, architecture-classic, "
-                "slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.",
+                "(зоны, связи, узлы, подписи). Включает пять пресетов (pastel-technical, editorial-light, "
+                "editorial-dark, architecture-classic, slide-clean) и run_build_cli с флагами "
+                "--build-only, --export-only и --pages.",
             ),
             (
                 "Валидатор",
@@ -364,7 +385,8 @@ COPY = {
                 "drawio_export.py",
                 "Выгружает PNG, SVG, PDF и XML через Draw.io Desktop. На macOS запускает приложение через "
                 "open -a и kqueue NOTE_EXITSTATUS в обход electron/electron#52815, на headless Linux "
-                "оборачивает запуск в xvfb-run, на Windows ищет draw.io.exe и подменяет файлы атомарно.",
+                "оборачивает запуск в xvfb-run, проверяет структуру PNG/SVG/PDF/XML до транзакционной замены "
+                "и ищет draw.io.exe на Windows.",
             ),
         ],
         "sec_install_title": "Установка в агент",
@@ -401,6 +423,24 @@ COPY = {
             "с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence."
         ),
         "examples": [
+            (
+                "editorial-dark.webp",
+                1440,
+                1288,
+                "Схема пайплайна событий заказов в темном пресете editorial-dark",
+                "Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.",
+                "examples/editorial-dark.drawio",
+                f"{REPO_URL}/blob/main/examples/editorial-dark.drawio",
+            ),
+            (
+                "editorial-light.webp",
+                1440,
+                1288,
+                "Схема пайплайна событий заказов в светлом пресете editorial-light",
+                "Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.",
+                "examples/editorial-light.drawio",
+                f"{REPO_URL}/blob/main/examples/editorial-light.drawio",
+            ),
             (
                 "event-pipeline.webp",
                 1440,
@@ -1027,7 +1067,7 @@ def render_llms_txt() -> str:
 
 ### Facts
 - Version `v{RELEASE_VERSION}` (`{RELEASE_DATE}`, MIT license) runs offline on Python 3.10+ standard library modules with optional Pillow for exact TTF font metrics.
-- Three scripts ship in `skills/drawio-diagrams/scripts/`: `drawio_kit.py` (builder + `run_build_cli`), `validate_drawio.py` (pre-export XML, overlap, text overflow, external image, and secret checks), and `drawio_export.py` (Draw.io Desktop CLI export).
+- Three scripts ship in `skills/drawio-diagrams/scripts/`: `drawio_kit.py` (builder, five presets including paired `editorial-light` and `editorial-dark`, and `run_build_cli`), `validate_drawio.py` (pre-export XML, overlap, text overflow, external image, and secret checks), and `drawio_export.py` (Draw.io Desktop CLI export with stdlib artifact verification before transactional replacement).
 - Writes uncompressed UTF-8 XML (`compressed="false"`, `host="Electron"`) with random 20-character diagram and cell IDs so files edit cleanly in Draw.io Desktop and Confluence macros.
 - Works around macOS `electron/electron#52815` by launching `/usr/bin/open -a` with a per-run `--drawio-launch=<uuid>` token and `kqueue` `NOTE_EXITSTATUS` tracking, wraps headless Linux runs in `xvfb-run -a`, and detects `draw.io.exe` on Windows.
 - Included in `sickn33/agentic-awesome-skills` (`v22.2.0+`, `aaskills.tech`) and installable via `npx skills add websanya/drawio-diagrams -g` or as a Claude Code plugin.
