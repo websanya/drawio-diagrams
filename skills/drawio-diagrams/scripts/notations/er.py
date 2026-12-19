@@ -166,7 +166,7 @@ class ERDiagram:
         entry = roles.get(eff_role) or {}
         fill = str(entry.get("fill") or "#EAF1FB")
         stroke = str(entry.get("stroke") or "#3B6FD4")
-        accent = str(entry.get("accent") or stroke)
+        accent = str(entry.get("accent") or entry.get("font") or stroke)
         font = self.page.font or str(preset.get("font") or "Arial")
         font_color = str(entry.get("font") or preset.get("text_color") or "#12213A")
         muted = str(preset.get("muted_color") or preset.get("subtitle_color") or "#5C6B82")

@@ -563,6 +563,54 @@ class NotationTests(unittest.TestCase):
             self.assertEqual(len(psp_bars), 2)
             self.assertEqual(validate_drawio.validate_file(p, notation="sequence", check_contrast=True), [])
 
+    def test_er_inline_text_contrast_across_all_five_presets(self) -> None:
+        import re
+        import xml.etree.ElementTree as ET
+
+        tables = [
+            ERTable(
+                "t1",
+                [
+                    ERColumn("id", "UUID", pk=True, nullable=False),
+                    ERColumn("email", "TEXT", unique=True, nullable=False),
+                ],
+            ),
+            ERTable(
+                "t2",
+                [ERColumn("id", "UUID", pk=True, nullable=False), ERColumn("t1_id", "UUID", fk="t1", nullable=False)],
+            ),
+            ERTable("t3", [ERColumn("id", "UUID", pk=True, nullable=False), ERColumn("note", "TEXT")]),
+        ]
+        presets = drawio_kit.load_presets(include_user_config=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            for preset_name, cfg in presets.items():
+                bg = cfg.get("background", "#FFFFFF")
+                out = Path(tmp) / f"er-{preset_name}.drawio"
+                ERDiagram.build_from_tables(
+                    f"ER {preset_name}",
+                    tables,
+                    [("t2", "t1", "0..*", "1", "t1_id")],
+                    preset=preset_name,
+                    cols=3,
+                    include_legend=True,
+                    id_seed=f"er-cr-{preset_name}",
+                    include_user_config=False,
+                ).write(out)
+                self.assertEqual(validate_drawio.validate_file(out, notation="er", check_contrast=True), [])
+                root = ET.parse(out).getroot()
+                for cell in root.iter("mxCell"):
+                    if cell.attrib.get("vertex") != "1":
+                        continue
+                    st = validate_drawio._parse_style(cell.attrib.get("style", ""))
+                    fill = st.get("fillColor", "none")
+                    eff_bg = bg if fill in ("none", "") else fill
+                    val = cell.attrib.get("value", "")
+                    for ic in set(re.findall(r'(?:color\s*[:=]\s*"?)(#[0-9a-fA-F]{3,6})', val, re.I)):
+                        ratio = validate_drawio._contrast_ratio(ic, eff_bg)
+                        self.assertIsNotNone(ratio)
+                        assert ratio is not None
+                        self.assertGreaterEqual(ratio, 4.5, f"{preset_name}: inline {ic} on {eff_bg} = {ratio:.2f}:1")
+
 
 if __name__ == "__main__":
     unittest.main()
