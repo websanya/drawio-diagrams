@@ -1,18 +1,18 @@
 # drawio-diagrams (RU)
 
-drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, несжатый Electron XML со случайными 20-символьными ID, режим --export-only для сохранения ручных правок и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI.
+drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, модульные билдеры C4, UML Sequence и ER (Crow's Foot и SQL DDL), геометрический линтер маршрутизации, несжатый Electron XML со случайными или детерминированными 20-символьными ID (--preserve-ids), режим --export-only и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI.
 
-## Три скрипта на стандартной библиотеке
+## Скрипты и модули нотаций на стандартной библиотеке
 
-Все скрипты работают локально на Python 3.10+ без сетевых запросов. Pillow нужен только для точного расчета ширин TTF-шрифтов, а Draw.io Desktop требуется лишь при экспорте в PNG, SVG или PDF.
+Все скрипты и модули нотаций работают локально на Python 3.10+ без сетевых запросов. Pillow нужен только для точного расчета ширин TTF-шрифтов, а Draw.io Desktop требуется лишь при экспорте в PNG, SVG или PDF.
 
-### `drawio_kit.py` (Генератор)
+### `drawio_kit.py + notations/*` (Генератор + нотации)
 
-Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям (зоны, связи, узлы, подписи). Включает пять пресетов (pastel-technical, editorial-light, editorial-dark, architecture-classic, slide-clean) и run_build_cli с флагами --build-only, --export-only и --pages.
+Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям. Включает пять пресетов, детерминированные id_seed / --preserve-ids, хелперы fan_out() и corridor_route(), модули C4Diagram, SequenceDiagram, ERDiagram и конвертер SQL DDL ddl_to_drawio.py.
 
 ### `validate_drawio.py` (Валидатор)
 
-Ловит дубли ID, висячие стрелки, битую геометрию, выход за границы холста, наложения карточек, переполнение текста, внешние картинки и шаблоны секретов. Поддерживает --strict-warnings, --check-no-yo и --json.
+Ловит дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы (EDGE_THROUGH_NODE), сбои слоев (Z_ORDER_VIOLATION), наложения карточек, переполнение текста, секреты и правила --notation c4|sequence|er.
 
 ### `drawio_export.py` (Экспортер)
 
@@ -52,9 +52,11 @@ npx agentic-awesome-skills --claude --skills drawio-diagrams
 
 Каждый пример собран скриптом examples/build_examples.py, прошел validate_drawio.py с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence.
 
+- [examples/c4-containers.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio) (Диаграмма контейнеров C4 (C4Diagram) с границей системы, цилиндром PostgreSQL и подписями [технология].)
+- [examples/commerce-er.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio) (ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.)
+- [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.)
 - [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.)
 - [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.)
-- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.)
 - [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.)
 
 ## Сборка, проверка и повторный экспорт

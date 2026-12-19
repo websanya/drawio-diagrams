@@ -97,7 +97,39 @@ jobs:
           dp = vals.get("default_prompt", "")
           assert 25 <= len(sd) <= 64, f"short_description length {len(sd)} outside 25..64: {sd!r}"
           assert "$drawio-diagrams" in dp, f"default_prompt must reference $drawio-diagrams: {dp!r}"
-          print(f"Metadata, version ({next(iter(versions.values()))}), icon ({w}x{h}), and license OK")
+
+          # Keep SKILL.md context budget lean (grow via lazy references/ instead).
+          word_count = len(skill_text.split())
+          assert word_count <= 1800, f"SKILL.md word budget exceeded: {word_count} > 1800 words"
+          fm_match = re.match(r"^---\n(.*?)\n---\n", skill_text, re.S)
+          assert fm_match, "SKILL.md frontmatter missing"
+          desc_lines = []
+          in_desc = False
+          for line in fm_match.group(1).splitlines():
+              if line.startswith("description:"):
+                  in_desc = True
+                  rest = line.split(":", 1)[1].strip()
+                  if rest and rest not in (">-", ">", "|", "|-"):
+                      desc_lines.append(rest.strip('"'))
+              elif in_desc:
+                  if not line.strip():
+                      continue
+                  if line.startswith((" ", "\t")):
+                      desc_lines.append(line.strip())
+                  else:
+                      break
+          desc_text = " ".join(desc_lines)
+          assert len(desc_text) <= 1024, f"SKILL.md description exceeds 1024 chars: {len(desc_text)}"
+
+          # Verify relative markdown links in SKILL.md resolve inside skills/drawio-diagrams/.
+          skill_root = Path("skills/drawio-diagrams")
+          for rel_link in re.findall(r"\]\(([^)#:]+\.(?:md|py|json|yaml|txt))\)", skill_text):
+              assert (skill_root / rel_link).is_file(), f"Broken SKILL.md link: {rel_link}"
+
+          print(
+              f"Metadata, version ({next(iter(versions.values()))}), icon ({w}x{h}), "
+              f"SKILL.md ({word_count}w, desc {len(desc_text)}c), and license OK"
+          )
           PY
 
       - name: Validate static site parity, JS syntax, CSP, and HTML5 (vnu)
@@ -124,4 +156,8 @@ jobs:
         run: uv run --no-dev --with pillow --python 3.12 python -m unittest discover -s tests -v
 
       - name: Validate example .drawio diagrams
-        run: python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo examples/*.drawio
+        run: |
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo examples/*.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --notation c4 examples/c4-containers.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --notation sequence examples/order-sequence.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --notation er examples/commerce-er.drawio

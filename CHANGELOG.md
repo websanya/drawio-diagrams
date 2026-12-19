@@ -4,6 +4,24 @@ All notable changes to `drawio-diagrams` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-19
+
+### Added
+- Deterministic native 20-character IDs via `deterministic_id(seed)` and `DiagramPage(..., id_seed=...)`, plus `DiagramBook.preserve_ids_from(path)` and `--preserve-ids` in `run_build_cli(...)` so rebuilding a diagram keeps `git diff` minimal without introducing hand-coded IDs.
+- Routing and sizing helpers in `drawio_kit.py`: `auto_size_box()`, `DiagramPage.corridor_route()`, and constraint-graph sorted `DiagramPage.fan_out()` for crossing-free 1-to-N branching across all four directions (`right`, `left`, `down`, `up`).
+- Geometric routing linter and notation checks in `validate_drawio.py`: detects `EDGE_CROSSING`, `EDGE_THROUGH_NODE`, and `Z_ORDER_VIOLATION` warnings (suppressible via `--no-routing-checks`, and `Z_ORDER_VIOLATION` is automatically relaxed under `run_build_cli --export-only` for hand-edited Draw.io Desktop files), plus `--notation c4|sequence|er` checks (`C4_UNLABELED_RELATIONSHIP`, `SEQ_UNLABELED_MESSAGE`, `SEQ_NON_MONOTONIC_Y`, `ER_MISSING_CARDINALITY`).
+- Modular stdlib notation builders under `skills/drawio-diagrams/scripts/notations/` (lazily re-exported from `drawio_kit.py`):
+  - `C4Diagram` (`notations/c4.py`) for C4 Context, Container, and Component views across all five built-in presets.
+  - `SequenceDiagram` (`notations/sequence.py`) with automatic actor spacing, activation bars, self-calls, side notes, `alt`/`opt`/`loop`/`par` combined fragments with `else` dividers, and automatic multi-page pagination.
+  - `ERDiagram`, `ERTable`, `ERColumn` (`notations/er.py`) with PK/FK/UQ badges, native draw.io Crow's Foot cardinality arrows (`ERmandOne`, `ERzeroToOne`, `ERoneToMany`, `ERzeroToMany`, `ERmany`, `ERone`), multi-schema table keys, and self-referencing loops.
+- Standard-library PostgreSQL/SQL DDL converter `skills/drawio-diagrams/scripts/ddl_to_drawio.py` parsing `CREATE TABLE`, inline and table-level constraints, `ALTER TABLE ... ADD CONSTRAINT ... PRIMARY KEY / UNIQUE / FOREIGN KEY`, multi-word SQL types, and multi-schema schemas into editable `.drawio` ER diagrams.
+- Lazy notation reference guides (`references/notations/c4.md`, `references/notations/sequence.md`, `references/notations/er.md`), built-in vector stencil catalog (`references/shapes-catalog.md`), and three new rendered examples (`examples/c4-containers`, `examples/order-sequence`, `examples/commerce-er`).
+- CI guardrails in `.github/workflows/ci.yml` enforcing a `SKILL.md` word budget (<= 1800 words), description length (<= 1024 chars), relative link integrity, and strict `--notation` checks on notation examples.
+
+### Changed
+- Added Crow's Foot ER arrowheads to `_OPEN_ARROWS` in `drawio_kit.py` so `startFill=0` and `endFill=0` apply automatically on ER edges.
+- Updated `SKILL.md` with a compact lazy routing table for notations and stencils while keeping context size under 1,600 words, and fixed the preset count note in `references/presets.md` (five built-in presets).
+
 ## [1.1.1] - 2026-12-17
 
 ### Changed

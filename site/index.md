@@ -1,18 +1,18 @@
 # drawio-diagrams (EN)
 
-drawio-diagrams gives AI coding agents manual flow layout, uncompressed Electron XML with random 20-character IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. Works across Antigravity, Claude Code, Codex, Cursor, and Gemini CLI.
+drawio-diagrams gives AI coding agents manual flow layout, modular C4 / UML sequence / ER (SQL DDL) builders, geometric routing checks, uncompressed Electron XML with deterministic or random 20-character IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. Works across Antigravity, Claude Code, Codex, Cursor, and Gemini CLI.
 
-## Three standard-library scripts
+## Standard-library scripts and notation modules
 
-Every script runs offline with Python 3.10+ and zero network requests. Pillow is optional for exact TTF font metrics, and Draw.io Desktop is only needed when exporting PNG, SVG, or PDF.
+Every script and notation module runs offline with Python 3.10+ and zero network requests. Pillow is optional for exact TTF font metrics, and Draw.io Desktop is only needed when exporting PNG, SVG, or PDF.
 
-### `drawio_kit.py` (Builder)
+### `drawio_kit.py + notations/*` (Builder + Notations)
 
-Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across four z-order layers (zones, edges, nodes, labels). Ships five presets (pastel-technical, editorial-light, editorial-dark, architecture-classic, slide-clean) and run_build_cli with --build-only, --export-only, and --pages.
+Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across four z-order layers. Ships five presets, deterministic id_seed / --preserve-ids, fan_out() / corridor_route() helpers, modular C4Diagram / SequenceDiagram / ERDiagram builders, and ddl_to_drawio.py for PostgreSQL/SQL DDL.
 
 ### `validate_drawio.py` (Validator)
 
-Checks XML structure, duplicate IDs, dangling edges, invalid geometry, out-of-bounds cells, card overlaps, HTML text overflow, external image URLs, and credential patterns. Supports --strict-warnings, --check-no-yo, and --json.
+Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, secrets, and --notation c4|sequence|er checks.
 
 ### `drawio_export.py` (Exporter)
 
@@ -52,9 +52,11 @@ Packages the skill, license, and 1024x1024 icon in .claude-plugin/ for native Cl
 
 Each example below comes from examples/build_examples.py, passes validate_drawio.py with --strict-warnings, and opens cleanly in Draw.io Desktop and Confluence macros.
 
+- [examples/c4-containers.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio) (C4 Level 2 container diagram (C4Diagram) with system boundary, PostgreSQL cylinder, and labeled [technology] edges.)
+- [examples/commerce-er.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio) (ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.)
+- [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.)
 - [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.)
 - [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.)
-- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.)
 - [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Presentation preset (slide-clean) rendered on an 1120x440 canvas at 3x with --embed-diagram.)
 
 ## Day-to-day build, validation, and re-export

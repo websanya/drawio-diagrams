@@ -22,8 +22,8 @@ SITE_DIR = REPO_ROOT / "site"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 
 # Explicit release metadata checked against the top versioned entry in CHANGELOG.md
-RELEASE_VERSION = "1.1.1"
-RELEASE_DATE = "2026-12-17"
+RELEASE_VERSION = "1.2.0"
+RELEASE_DATE = "2026-12-19"
 DATE_PUBLISHED = "2026-12-04"
 
 HUB_ORIGIN = "https://websanya.github.io/"
@@ -121,8 +121,9 @@ COPY = {
         "eyebrow": f"v{RELEASE_VERSION} · Agent Skill · MIT",
         "h1": "Editable .drawio diagrams with zero edge crossings",
         "lead": (
-            "drawio-diagrams gives AI coding agents manual flow layout, uncompressed Electron XML with random "
-            "20-character IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. "
+            "drawio-diagrams gives AI coding agents manual flow layout, modular C4 / UML sequence / ER (SQL DDL) "
+            "builders, geometric routing checks, uncompressed Electron XML with deterministic or random 20-character "
+            "IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. "
             "Works across Antigravity, Claude Code, Codex, Cursor, and Gemini CLI."
         ),
         "pills": [
@@ -134,26 +135,26 @@ COPY = {
         "cta_install": "Install skill",
         "cta_github": "GitHub repository",
         "cta_skill": "Read SKILL.md",
-        "sec_scripts_title": "Three standard-library scripts",
+        "sec_scripts_title": "Standard-library scripts and notation modules",
         "sec_scripts_intro": (
-            "Every script runs offline with Python 3.10+ and zero network requests. Pillow is optional "
-            "for exact TTF font metrics, and Draw.io Desktop is only needed when exporting PNG, SVG, or PDF."
+            "Every script and notation module runs offline with Python 3.10+ and zero network requests. Pillow is "
+            "optional for exact TTF font metrics, and Draw.io Desktop is only needed when exporting PNG, SVG, or PDF."
         ),
         "scripts": [
             (
-                "Builder",
-                "drawio_kit.py",
+                "Builder + Notations",
+                "drawio_kit.py + notations/*",
                 'Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across four '
-                "z-order layers (zones, edges, nodes, labels). Ships five presets (pastel-technical, "
-                "editorial-light, editorial-dark, architecture-classic, slide-clean) and run_build_cli "
-                "with --build-only, --export-only, and --pages.",
+                "z-order layers. Ships five presets, deterministic id_seed / --preserve-ids, fan_out() / "
+                "corridor_route() helpers, modular C4Diagram / SequenceDiagram / ERDiagram builders, and "
+                "ddl_to_drawio.py for PostgreSQL/SQL DDL.",
             ),
             (
                 "Validator",
                 "validate_drawio.py",
-                "Checks XML structure, duplicate IDs, dangling edges, invalid geometry, out-of-bounds cells, "
-                "card overlaps, HTML text overflow, external image URLs, and credential patterns. "
-                "Supports --strict-warnings, --check-no-yo, and --json.",
+                "Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), "
+                "edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, "
+                "secrets, and --notation c4|sequence|er checks.",
             ),
             (
                 "Exporter",
@@ -199,6 +200,33 @@ COPY = {
         ),
         "examples": [
             (
+                "c4-containers.webp",
+                1440,
+                725,
+                "Storefront C4 Level 2 container diagram in the editorial-light preset",
+                "C4 Level 2 container diagram (C4Diagram) with system boundary, PostgreSQL cylinder, and labeled [technology] edges.",
+                "examples/c4-containers.drawio",
+                f"{REPO_URL}/blob/main/examples/c4-containers.drawio",
+            ),
+            (
+                "commerce-er.webp",
+                1440,
+                780,
+                "Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark",
+                "ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.",
+                "examples/commerce-er.drawio",
+                f"{REPO_URL}/blob/main/examples/commerce-er.drawio",
+            ),
+            (
+                "order-sequence.webp",
+                1440,
+                1516,
+                "Checkout payment UML sequence diagram with alt/else retry frame and activation bars",
+                "UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.",
+                "examples/order-sequence.drawio",
+                f"{REPO_URL}/blob/main/examples/order-sequence.drawio",
+            ),
+            (
                 "editorial-dark.webp",
                 1440,
                 1288,
@@ -215,15 +243,6 @@ COPY = {
                 "Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.",
                 "examples/editorial-light.drawio",
                 f"{REPO_URL}/blob/main/examples/editorial-light.drawio",
-            ),
-            (
-                "event-pipeline.webp",
-                1440,
-                1323,
-                "Order event pipeline diagram using the default pastel-technical preset",
-                "Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.",
-                "examples/event-pipeline.drawio",
-                f"{REPO_URL}/blob/main/examples/event-pipeline.drawio",
             ),
             (
                 "slide-workflow.webp",
@@ -310,12 +329,13 @@ COPY = {
         ],
         "sw_reqs": "Python 3.10+ standard library. Optional Pillow for exact TTF metrics and Draw.io Desktop for PNG, SVG, and PDF export.",
         "sw_features": [
-            "Manual flow-based layout and non-crossing orthogonal routing with pinned ports",
-            "Native uncompressed Electron XML with random 20-character diagram and cell IDs",
-            "Built-in --build-only, --export-only, and --pages CLI to preserve manual edits",
+            "Manual flow-based layout, corridor_route(), and crossing-free fan_out() routing",
+            "Modular C4 (Context/Container/Component), UML Sequence, and ER / Crow's Foot builders plus SQL DDL converter",
+            "Native uncompressed Electron XML with random or deterministic 20-character IDs (--preserve-ids)",
+            "Built-in --build-only, --export-only, --pages, and --notation CLI to preserve manual edits",
             "macOS Launch Services and kqueue wrapper avoiding electron/electron#52815",
             "Automatic xvfb-run wrapping on headless Linux and CI runners",
-            "Pre-export validator for IDs, geometry, overlaps, text overflow, external images, and secrets",
+            "Pre-export validator for crossings, edge-through-node, z-order, overlaps, text overflow, and secrets",
             "Offline execution with local user preset overrides (~/.config/drawio-diagrams/presets.json)",
         ],
     },
@@ -346,9 +366,10 @@ COPY = {
         "eyebrow": f"v{RELEASE_VERSION} · Навык для агентов · MIT",
         "h1": "Редактируемые схемы .drawio без пересечений линий",
         "lead": (
-            "drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, несжатый Electron XML со "
-            "случайными 20-символьными ID, режим --export-only для сохранения ручных правок и безопасный "
-            "экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI."
+            "drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, модульные билдеры C4, "
+            "UML Sequence и ER (Crow's Foot и SQL DDL), геометрический линтер маршрутизации, несжатый Electron XML "
+            "со случайными или детерминированными 20-символьными ID (--preserve-ids), режим --export-only "
+            "и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI."
         ),
         "pills": [
             "Только Python stdlib",
@@ -359,26 +380,25 @@ COPY = {
         "cta_install": "Установить навык",
         "cta_github": "Репозиторий GitHub",
         "cta_skill": "Открыть SKILL.md",
-        "sec_scripts_title": "Три скрипта на стандартной библиотеке",
+        "sec_scripts_title": "Скрипты и модули нотаций на стандартной библиотеке",
         "sec_scripts_intro": (
-            "Все скрипты работают локально на Python 3.10+ без сетевых запросов. Pillow нужен только для "
-            "точного расчета ширин TTF-шрифтов, а Draw.io Desktop требуется лишь при экспорте в PNG, SVG или PDF."
+            "Все скрипты и модули нотаций работают локально на Python 3.10+ без сетевых запросов. Pillow нужен "
+            "только для точного расчета ширин TTF-шрифтов, а Draw.io Desktop требуется лишь при экспорте в PNG, SVG или PDF."
         ),
         "scripts": [
             (
-                "Генератор",
-                "drawio_kit.py",
-                'Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям '
-                "(зоны, связи, узлы, подписи). Включает пять пресетов (pastel-technical, editorial-light, "
-                "editorial-dark, architecture-classic, slide-clean) и run_build_cli с флагами "
-                "--build-only, --export-only и --pages.",
+                "Генератор + нотации",
+                "drawio_kit.py + notations/*",
+                'Пишет несжатый UTF-8 XML с compressed="false" и host="Electron" по четырем слоям. Включает '
+                "пять пресетов, детерминированные id_seed / --preserve-ids, хелперы fan_out() и corridor_route(), "
+                "модули C4Diagram, SequenceDiagram, ERDiagram и конвертер SQL DDL ddl_to_drawio.py.",
             ),
             (
                 "Валидатор",
                 "validate_drawio.py",
-                "Ловит дубли ID, висячие стрелки, битую геометрию, выход за границы холста, наложения "
-                "карточек, переполнение текста, внешние картинки и шаблоны секретов. Поддерживает "
-                "--strict-warnings, --check-no-yo и --json.",
+                "Ловит дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы "
+                "(EDGE_THROUGH_NODE), сбои слоев (Z_ORDER_VIOLATION), наложения карточек, переполнение текста, "
+                "секреты и правила --notation c4|sequence|er.",
             ),
             (
                 "Экспортер",
@@ -424,6 +444,33 @@ COPY = {
         ),
         "examples": [
             (
+                "c4-containers.webp",
+                1440,
+                725,
+                "Схема контейнеров C4 Level 2 для витрины в светлом пресете editorial-light",
+                "Диаграмма контейнеров C4 (C4Diagram) с границей системы, цилиндром PostgreSQL и подписями [технология].",
+                "examples/c4-containers.drawio",
+                f"{REPO_URL}/blob/main/examples/c4-containers.drawio",
+            ),
+            (
+                "commerce-er.webp",
+                1440,
+                780,
+                "ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark",
+                "ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.",
+                "examples/commerce-er.drawio",
+                f"{REPO_URL}/blob/main/examples/commerce-er.drawio",
+            ),
+            (
+                "order-sequence.webp",
+                1440,
+                1516,
+                "UML-диаграмма последовательности оплаты заказа с фреймом alt/else и полосами активации",
+                "Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.",
+                "examples/order-sequence.drawio",
+                f"{REPO_URL}/blob/main/examples/order-sequence.drawio",
+            ),
+            (
                 "editorial-dark.webp",
                 1440,
                 1288,
@@ -440,15 +487,6 @@ COPY = {
                 "Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.",
                 "examples/editorial-light.drawio",
                 f"{REPO_URL}/blob/main/examples/editorial-light.drawio",
-            ),
-            (
-                "event-pipeline.webp",
-                1440,
-                1323,
-                "Схема пайплайна событий заказов в базовом пресете pastel-technical",
-                "Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.",
-                "examples/event-pipeline.drawio",
-                f"{REPO_URL}/blob/main/examples/event-pipeline.drawio",
             ),
             (
                 "slide-workflow.webp",
@@ -535,12 +573,13 @@ COPY = {
         ],
         "sw_reqs": "Стандартная библиотека Python 3.10+. Опционально Pillow для точных метрик TTF и Draw.io Desktop для экспорта PNG, SVG и PDF.",
         "sw_features": [
-            "Ручная раскладка по потоку и ортогональная маршрутизация без пересечений с привязанными портами",
-            "Нативный несжатый Electron XML со случайными 20-символьными ID диаграмм и ячеек",
-            "Встроенный CLI с --build-only, --export-only и --pages для сохранения ручных правок",
+            "Ручная раскладка по потоку, corridor_route() и разводка веером fan_out() без пересечений",
+            "Модульные билдеры C4, UML Sequence и ER Crow's Foot плюс конвертер SQL DDL ddl_to_drawio.py",
+            "Нативный несжатый Electron XML со случайными или детерминированными 20-символьными ID (--preserve-ids)",
+            "Встроенный CLI с --build-only, --export-only, --pages и --notation для сохранения ручных правок",
             "Обертка Launch Services и kqueue на macOS в обход бага electron/electron#52815",
             "Автоматический запуск через xvfb-run на headless Linux и в CI",
-            "Валидатор XML до экспорта для ID, геометрии, наложений, текста, внешних картинок и секретов",
+            "Валидатор XML до экспорта для пересечений, прохода сквозь узлы, слоев, текста и секретов",
             "Локальная работа без сети и поддержка личных пресетов (~/.config/drawio-diagrams/presets.json)",
         ],
     },

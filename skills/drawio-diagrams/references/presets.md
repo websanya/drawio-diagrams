@@ -1,6 +1,6 @@
 # Style presets and custom overrides
 
-`<SKILL_DIR>/scripts/drawio_kit.py` defines three built-in presets with neutral
+`<SKILL_DIR>/scripts/drawio_kit.py` defines five built-in presets with neutral
 semantic palettes. Pick one per deliverable and keep one color for one meaning
 across all pages.
 

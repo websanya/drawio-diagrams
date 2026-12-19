@@ -5,15 +5,15 @@
     "name": "websanya"
   },
   "metadata": {
-    "description": "Marketplace for the drawio-diagrams plugin with editable draw.io architecture, DFD, sequence, and slide diagrams.",
-    "version": "1.1.1"
+    "description": "Marketplace for the drawio-diagrams plugin with editable draw.io architecture, C4, DFD, UML sequence, ER/DDL, and slide diagrams.",
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "drawio-diagrams",
       "source": "./",
-      "description": "Human-editable draw.io architecture, DFD, sequence, and presentation diagrams with native Electron XML and --export-only re-renders that preserve manual edits.",
-      "version": "1.1.1"
+      "description": "Human-editable draw.io architecture, C4, DFD, UML sequence, ER/DDL, and presentation diagrams with native Electron XML, routing linter, and --export-only re-renders.",
+      "version": "1.2.0"
     }
   ]
 }

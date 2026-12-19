@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" compressed="false">
+  <diagram id="WPOko1aa38vjdCQO4LgD" name="Commerce relational schema">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" math="0" shadow="0" background="#141122" adaptiveColors="none" dx="1060" pageWidth="1060" dy="560" pageHeight="560">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-1" value="" style="rounded=0;fillColor=#141122;strokeColor=none;movable=0;resizable=0;selectable=0;connectable=0;pointerEvents=0;deletable=0;editable=0;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1060" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-9" value="&lt;div style=&quot;padding:5px 8px;&quot;&gt;customer_id&lt;/div&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#ACA3CE;fontColor=#E8E2D8;strokeWidth=2;endArrow=ERmandOne;endFill=0;startArrow=ERzeroToMany;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#141122;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;startSize=10;endSize=10;" edge="1" parent="1" source="QIQ4JUN4D3qOxYVBCcl6-5" target="QIQ4JUN4D3qOxYVBCcl6-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-10" value="&lt;div style=&quot;padding:5px 8px;&quot;&gt;order_id&lt;/div&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#ACA3CE;fontColor=#E8E2D8;strokeWidth=2;endArrow=ERmandOne;endFill=0;startArrow=ERzeroToMany;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#141122;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;startSize=10;endSize=10;" edge="1" parent="1" source="QIQ4JUN4D3qOxYVBCcl6-7" target="QIQ4JUN4D3qOxYVBCcl6-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="199" y="281" />
+              <mxPoint x="476.5" y="281" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-11" value="&lt;div style=&quot;padding:5px 8px;&quot;&gt;product_id&lt;/div&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#ACA3CE;fontColor=#E8E2D8;strokeWidth=2;endArrow=ERmandOne;endFill=0;startArrow=ERzeroToMany;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#141122;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;startSize=10;endSize=10;" edge="1" parent="1" source="QIQ4JUN4D3qOxYVBCcl6-7" target="QIQ4JUN4D3qOxYVBCcl6-6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="199" y="490" />
+              <mxPoint x="988" y="490" />
+              <mxPoint x="988" y="156" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-12" value="&lt;div style=&quot;padding:5px 8px;&quot;&gt;order_id&lt;/div&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=12;orthogonalLoop=1;jettySize=auto;html=1;fontFamily=Arial;fontSize=12;fontStyle=0;strokeColor=#ACA3CE;fontColor=#E8E2D8;strokeWidth=2;endArrow=ERmandOne;endFill=0;startArrow=ERzeroToOne;startFill=0;endSize=8;startSize=8;labelBackgroundColor=#141122;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;entryPerimeter=0;startSize=10;endSize=10;" edge="1" parent="1" source="QIQ4JUN4D3qOxYVBCcl6-8" target="QIQ4JUN4D3qOxYVBCcl6-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-4" value="&lt;div style=&quot;border-bottom:2px solid #9EC0F2;padding-bottom:5px;margin-bottom:5px;font-weight:bold;font-size:14px;color:#9EC0F2;&quot;&gt;customers&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#9EC0F2&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#9EC0F2&quot;&gt;&lt;b&gt;UQ&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;email&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;VARCHAR(255)&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;created_at&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;TIMESTAMPTZ&lt;/font&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fontSize=12;fontColor=#F6F1E6;fillColor=#1C243D;strokeColor=#6B8FC7;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="94" y="96" width="210" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-5" value="&lt;div style=&quot;border-bottom:2px solid #7CE3DA;padding-bottom:5px;margin-bottom:5px;font-weight:bold;font-size:14px;color:#7CE3DA;&quot;&gt;orders&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#7CE3DA&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#7CE3DA&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;customer_id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;total_cents&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;BIGINT&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;status&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;TEXT&lt;/font&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fontSize=12;fontColor=#F6F1E6;fillColor=#172B35;strokeColor=#3FA8A0;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="424" y="96" width="210" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-6" value="&lt;div style=&quot;border-bottom:2px solid #F09AB2;padding-bottom:5px;margin-bottom:5px;font-weight:bold;font-size:14px;color:#F09AB2;&quot;&gt;products&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#F09AB2&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#F09AB2&quot;&gt;&lt;b&gt;UQ&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;sku&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;VARCHAR(64)&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;price_cents&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;BIGINT&lt;/font&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fontSize=12;fontColor=#F6F1E6;fillColor=#2D1E36;strokeColor=#C86A86;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="754" y="96" width="210" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-7" value="&lt;div style=&quot;border-bottom:2px solid #F5D684;padding-bottom:5px;margin-bottom:5px;font-weight:bold;font-size:14px;color:#F5D684;&quot;&gt;order_items&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#F5D684&quot;&gt;&lt;b&gt;PK/FK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;order_id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#F5D684&quot;&gt;&lt;b&gt;PK/FK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;product_id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;quantity&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;INTEGER&lt;/font&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fontSize=12;fontColor=#F6F1E6;fillColor=#2E2524;strokeColor=#C9A14A;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="94" y="326" width="210" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-8" value="&lt;div style=&quot;border-bottom:2px solid #D6CEEE;padding-bottom:5px;margin-bottom:5px;font-weight:bold;font-size:14px;color:#D6CEEE;&quot;&gt;payments&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#D6CEEE&quot;&gt;&lt;b&gt;PK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;&lt;font color=&quot;#D6CEEE&quot;&gt;&lt;b&gt;FK&lt;/b&gt;&lt;/font&gt;&amp;nbsp;&amp;nbsp;order_id&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;UUID&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;amount_cents&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;BIGINT&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;padding:1px 0;&quot;&gt;provider_ref&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;TEXT&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#C5BDE2&quot;&gt;?&lt;/font&gt;&lt;/div&gt;" style="rounded=1;arcSize=8;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;fontFamily=Arial;fontSize=12;fontColor=#F6F1E6;fillColor=#201B36;strokeColor=#7569AD;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="424" y="326" width="210" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-2" value="Commerce relational schema" style="text;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=26;fontColor=#F6F1E6;fontStyle=1;align=left;verticalAlign=middle;spacing=0;fillColor=none;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="94" y="18" width="872" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="QIQ4JUN4D3qOxYVBCcl6-3" value="Generated from PostgreSQL DDL with Crow&amp;#x27;s Foot cardinality" style="text;html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fontColor=#ACA3CE;fontStyle=0;align=left;verticalAlign=middle;spacing=0;fillColor=none;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="94" y="58" width="872" height="26" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

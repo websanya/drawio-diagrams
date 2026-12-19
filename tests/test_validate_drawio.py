@@ -221,6 +221,110 @@ class ValidateDrawioTests(unittest.TestCase):
         self.assertIn(str(path), payload)
         self.assertEqual(payload[str(path)][0]["code"], "CYRILLIC_YO")
 
+    def test_detects_edge_crossing_through_node_and_z_order(self) -> None:
+        path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr12" name="Routing">
+                <mxGraphModel page="1" pageWidth="700" pageHeight="500">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-1" value="A" vertex="1" parent="1" style="rounded=1;fillColor=#EFF6FF;strokeColor=#93B4ED;">
+                      <mxGeometry x="40" y="60" width="120" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-2" value="B" vertex="1" parent="1" style="rounded=1;fillColor=#ECFDF5;strokeColor=#82C7B4;">
+                      <mxGeometry x="40" y="260" width="120" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-3" value="Blocker" vertex="1" parent="1" style="rounded=1;fillColor=#FFFBEB;strokeColor=#E9C879;">
+                      <mxGeometry x="260" y="160" width="140" height="80" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-4" value="C" vertex="1" parent="1" style="rounded=1;fillColor=#EFF6FF;strokeColor=#93B4ED;">
+                      <mxGeometry x="500" y="60" width="120" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-5" value="D" vertex="1" parent="1" style="rounded=1;fillColor=#ECFDF5;strokeColor=#82C7B4;">
+                      <mxGeometry x="500" y="260" width="120" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-6" value="cross1" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr12-1" target="AbCdEfGhIjKlMnOpQr12-5" style="html=1;endArrow=block;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr12-7" value="cross2" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr12-2" target="AbCdEfGhIjKlMnOpQr12-4" style="html=1;endArrow=block;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        codes = {i.code for i in validate_drawio.validate_file(path)}
+        self.assertIn("EDGE_CROSSING", codes)
+        self.assertIn("EDGE_THROUGH_NODE", codes)
+        self.assertIn("Z_ORDER_VIOLATION", codes)
+
+    def test_notation_specific_checks_c4_sequence_and_er(self) -> None:
+        c4_path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr34" name="C4">
+                <mxGraphModel page="1" pageWidth="600" pageHeight="300">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr34-3" value="" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr34-1" target="AbCdEfGhIjKlMnOpQr34-2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr34-1" value="API" vertex="1" parent="1" style="rounded=1;fillColor=#EFF6FF;strokeColor=#93B4ED;">
+                      <mxGeometry x="40" y="80" width="140" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr34-2" value="DB" vertex="1" parent="1" style="rounded=1;fillColor=#ECFDF5;strokeColor=#82C7B4;">
+                      <mxGeometry x="340" y="80" width="140" height="60" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        self.assertIn(
+            "C4_UNLABELED_RELATIONSHIP", {i.code for i in validate_drawio.validate_file(c4_path, notation="c4")}
+        )
+        self.assertIn("ER_MISSING_CARDINALITY", {i.code for i in validate_drawio.validate_file(c4_path, notation="er")})
+
+        seq_path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr56" name="Seq">
+                <mxGraphModel page="1" pageWidth="600" pageHeight="400">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr56-1" value="" edge="1" parent="1" style="dashed=1;startArrow=none;endArrow=none;">
+                      <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="90" as="sourcePoint"/>
+                        <mxPoint x="120" y="340" as="targetPoint"/>
+                      </mxGeometry>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr56-2" value="second first" edge="1" parent="1" style="endArrow=block;">
+                      <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="120" y="220" as="sourcePoint"/>
+                        <mxPoint x="380" y="220" as="targetPoint"/>
+                      </mxGeometry>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr56-3" value="" edge="1" parent="1" style="endArrow=block;">
+                      <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="380" y="150" as="sourcePoint"/>
+                        <mxPoint x="120" y="150" as="targetPoint"/>
+                      </mxGeometry>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        seq_codes = {i.code for i in validate_drawio.validate_file(seq_path, notation="sequence")}
+        self.assertIn("SEQ_UNLABELED_MESSAGE", seq_codes)
+        self.assertIn("SEQ_NON_MONOTONIC_Y", seq_codes)
+        self.assertNotIn("EDGE_CROSSING", seq_codes)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,18 +1,18 @@
 ---
 name: drawio-diagrams
 description: >-
-  Build editable .drawio architecture, DFD, UML sequence, workflow, and
-  presentation diagrams with manual flow-based layout, non-crossing
-  orthogonal routing, TTF font-metric sizing, and native draw.io CLI export
-  with a built-in macOS Launch Services crash fix. Writes native uncompressed
-  Electron XML with random 20-character cell and diagram IDs by default so
-  files open in Draw.io Desktop and Confluence macros, with --export-only
-  support to preserve manual edits. Use when creating or updating draw.io or
-  diagrams.net technical diagrams, system architectures, data flows, or slide
-  visuals, including Russian requests: диаграмма, схема архитектуры, схема
-  потоков в draw.io. Do not use for physical L1 or L2 site network port maps,
-  rack or RJ45 panels, or Wi-Fi site plans, or when the user asks only for
-  inline Mermaid or PlantUML.
+  Build editable .drawio architecture, C4 (Context/Container/Component), DFD,
+  UML sequence, ER (Crow's Foot / SQL DDL), workflow, and slide diagrams with
+  manual flow layout, non-crossing orthogonal routing, TTF font-metric sizing,
+  and native draw.io CLI export with a built-in macOS Launch Services crash fix.
+  Writes native uncompressed Electron XML with 20-character native IDs (random
+  or deterministic via id_seed / --preserve-ids) so files open in Draw.io
+  Desktop and Confluence macros, with --export-only to preserve manual edits.
+  Use for draw.io or diagrams.net technical diagrams, system architectures, C4,
+  ER schemas, sequences, or slide visuals, including Russian requests:
+  диаграмма, схема архитектуры, C4, ER-схема, схема потоков в draw.io. Do not
+  use for physical L1/L2 port maps, rack panels, Wi-Fi plans, executable
+  BPMN 2.0 XML, or inline Mermaid/PlantUML only.
 license: MIT
 compatibility: >-
   Python 3.10 or newer using the standard library, with optional Pillow for
@@ -20,7 +20,7 @@ compatibility: >-
   SVG, or PDF files or for re-saving XML.
 metadata:
   author: websanya
-  version: "1.1.1"
+  version: "1.2.0"
   repository: https://github.com/websanya/drawio-diagrams
 ---
 
@@ -36,24 +36,26 @@ Resolve `scripts/` relative to `<SKILL_DIR>`, not the project working directory.
 
 ## Use this skill when
 
-- Creating or updating `.drawio` architecture diagrams, data flow diagrams, UML
-  sequence diagrams, workflow charts, or presentation slide diagrams.
+- Creating or updating `.drawio` architecture, C4 (Context, Container,
+  Component), data flow, UML sequence, ER / Crow's Foot, workflow, or
+  presentation slide diagrams.
 - Generating draw.io XML that must open in Draw.io Desktop or Confluence macros
   for manual editing without synthetic sequential IDs.
 - Re-exporting manually edited `.drawio` files to PNG, SVG, PDF, or uncompressed
   XML without overwriting XML changes.
 
 Do not use this skill for physical L1 or L2 site network port maps, rack or RJ45
-panels, or Wi-Fi site plans, or when the user wants inline Mermaid or PlantUML
-only.
+panels, or Wi-Fi site plans, for executable OMG BPMN 2.0 XML engines, or when
+the user wants inline Mermaid or PlantUML only.
 
 ## Core invariants
 
 1. **Native editable XML by default.** Emit uncompressed UTF-8 XML with
-   `compressed="false"`, `host="Electron"`, a random 20-character diagram ID, and
-   random 20-character cell prefixes (`<rand20>-<n>`) instead of sequential
-   `node1` or `e1` IDs. Files open in Draw.io Desktop and Confluence macros
-   without conversion errors. Keep the `.drawio` source next to every export.
+   `compressed="false"`, `host="Electron"`, a 20-character native diagram ID,
+   and 20-character cell prefixes (`<id20>-<n>`) instead of sequential `node1`
+   or `e1` IDs. Pass `id_seed` or `--preserve-ids` for clean git diffs across
+   rebuilds. Files open in Draw.io Desktop and Confluence macros without
+   conversion errors. Keep the `.drawio` source next to every export.
 2. **Manual layout over auto-layout.** Position nodes along the natural flow of
    signal, data, or process with explicit routing corridors. Never rely on
    automatic graph layout for final diagrams.
@@ -79,6 +81,17 @@ only.
 7. **No secrets in shared diagrams.** Never place passwords, API tokens, or
    private keys in `.drawio` files or rendered images.
 
+## Notations and built-in stencils
+
+Load only the reference file needed for the requested notation:
+
+| Diagram type | Module or CLI | Read first |
+| --- | --- | --- |
+| C4 (Context, Container, Component) | `C4Diagram` (`scripts/notations/c4.py`) | [references/notations/c4.md](references/notations/c4.md) |
+| UML Sequence (actors, bars, `alt`/`opt`/`loop`, pagination) | `SequenceDiagram` (`scripts/notations/sequence.py`) | [references/notations/sequence.md](references/notations/sequence.md) |
+| ER / Crow's Foot and SQL DDL | `ERDiagram` (`scripts/notations/er.py`), `scripts/ddl_to_drawio.py` | [references/notations/er.md](references/notations/er.md) |
+| AWS4, Kubernetes, C4, ER, flowchart, visual-only BPMN shapes | Built-in `shape=mxgraph.*` stencils | [references/shapes-catalog.md](references/shapes-catalog.md) |
+
 ## Workflow
 
 ### Step 1. Select a preset and canvas
@@ -95,10 +108,10 @@ or `--presets-file`.
 - Lay out nodes left to right or top to bottom along the primary flow.
 - Keep 4 px or 10 px grid increments, equal padding inside sibling cards, and
   aligned baselines across columns and rows.
-- Split tall UML sequence diagrams by scenario or event into separate pages or
-  files instead of one giant sheet with empty lifelines. Widen actor gaps to fit
-  the widest message label, and build actors, lifelines, `alt` and `else` frames,
-  and notes from `box()`, `edge()`, `zone()`, and `text()`.
+- For UML sequence diagrams, prefer `SequenceDiagram` (see
+  [references/notations/sequence.md](references/notations/sequence.md)): it
+  computes actor widths, widens gaps to fit labels, renders activation bars and
+  `alt`/`opt`/`loop` frames, and splits tall flows across pages automatically.
 - Keep one color for one meaning across every page in a set, distinguish link
   types with text or dash patterns for grayscale readability, and include a
   legend when multiple line or node categories appear.
@@ -146,22 +159,29 @@ if __name__ == "__main__":
     raise SystemExit(run_build_cli(Path(__file__).with_suffix(".drawio"), build))
 ```
 
-- `run_build_cli(...)` provides `--build-only`, `--export-only`, `--pages`,
-  `--formats`, `--scale`, `--border`, `--theme`, `--embed-diagram`,
-  `--no-embed-diagram`, `--check-no-yo`, `--strict-warnings`, and
-  `--presets-file`.
-- To embed an icon or image in a node, pass a draw.io data URI via
-  `extra="shape=image;image=data:image/png,<base64_payload>;"`. Omit `;base64`
-  because semicolons separate draw.io style pairs.
+- `run_build_cli(...)` provides `--build-only`, `--export-only`,
+  `--preserve-ids`, `--notation`, `--pages`, `--formats`, `--scale`, `--border`,
+  `--theme`, `--embed-diagram`, `--no-embed-diagram`, `--check-no-yo`,
+  `--strict-warnings`, and `--presets-file`.
+- Use `p.corridor_route(...)`, `p.fan_out(...)`, and `auto_size_box(...)` for
+  non-crossing multi-branch layouts. Import notation helpers directly from
+  `drawio_kit` (`C4Diagram`, `SequenceDiagram`, `ERDiagram`, `ERTable`,
+  `ERColumn`) or `notations.*`.
+- To embed an icon or image in a node, prefer built-in stencils in
+  [references/shapes-catalog.md](references/shapes-catalog.md); for custom
+  rasters, pass `extra="shape=image;image=data:image/png,<base64_payload>;"`
+  without `;base64`.
 
 ### Step 4. Validate before export
 
-Run the static XML, geometry, overlap, text-fit, and secret linter on every
-`.drawio` file:
+Run the static XML, geometry, routing (`EDGE_CROSSING`, `EDGE_THROUGH_NODE`,
+`Z_ORDER_VIOLATION`), overlap, text-fit, and secret linter on every `.drawio`
+file (pass `--notation c4|sequence|er` for notation checks, or
+`--no-routing-checks` when validating heavily hand-edited legacy XML):
 
 ```bash
 python3 "<SKILL_DIR>/scripts/validate_drawio.py" --strict-warnings path/to/diagram.drawio
-# Add --check-no-yo for Russian and Cyrillic diagrams
+# Add --check-no-yo for Russian and Cyrillic diagrams, --notation c4|sequence|er when applicable
 ```
 
 Fix every reported error until the exit code is `0`.

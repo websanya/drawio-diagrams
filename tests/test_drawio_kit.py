@@ -505,6 +505,152 @@ class DrawioKitTests(unittest.TestCase):
             for kind, spec in cfg["edges"].items():
                 self.assertGreaterEqual(_contrast_ratio(spec["stroke"], bg), 3.0, f"{name} edge {kind}")
 
+    def test_deterministic_id_and_id_seed_stability(self) -> None:
+        import validate_drawio
+
+        id1 = drawio_kit.deterministic_id("order-pipeline:diagram:Main")
+        id2 = drawio_kit.deterministic_id("order-pipeline:diagram:Main")
+        id3 = drawio_kit.deterministic_id("order-pipeline:diagram:Other")
+        self.assertEqual(id1, id2)
+        self.assertNotEqual(id1, id3)
+        self.assertEqual(len(id1), 20)
+        self.assertTrue(validate_drawio._is_native_random_id(id1))
+        with self.assertRaises(ValueError):
+            drawio_kit.deterministic_id("short", length=2)
+
+        def make_book() -> drawio_kit.DiagramBook:
+            book = drawio_kit.DiagramBook()
+            p = drawio_kit.DiagramPage("Main", width=600, height=300, id_seed="demo-seed", include_user_config=False)
+            a = p.box(40, 40, 160, 60, "API", role="blue")
+            b = p.box(320, 40, 160, 60, "DB", role="teal")
+            p.edge(a, b, label="SQL", exit_port=(1, 0.5), entry_port=(0, 0.5))
+            book.add_page(p)
+            return book
+
+        self.assertEqual(make_book().to_xml_bytes(), make_book().to_xml_bytes())
+
+    def test_preserve_ids_from_and_cli_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "stable.drawio"
+
+            def build_v1(_presets: Path | None) -> drawio_kit.DiagramBook:
+                book = drawio_kit.DiagramBook()
+                p1 = drawio_kit.DiagramPage("Overview", width=500, height=240, include_user_config=False)
+                a = p1.box(40, 60, 140, 60, "Ingest v1", role="blue")
+                b = p1.box(280, 60, 140, 60, "Store", role="teal")
+                p1.edge(a, b, label="write", exit_port=(1, 0.5), entry_port=(0, 0.5))
+                p2 = drawio_kit.DiagramPage("Details", width=500, height=240, include_user_config=False)
+                p2.box(40, 60, 140, 60, "Worker", role="amber")
+                book.add_page(p1)
+                book.add_page(p2)
+                return book
+
+            def build_v2(_presets: Path | None) -> drawio_kit.DiagramBook:
+                book = drawio_kit.DiagramBook()
+                # Reversed order + updated label: unique name matching keeps each page's own IDs.
+                p2 = drawio_kit.DiagramPage("Details", width=500, height=240, include_user_config=False)
+                p2.box(40, 60, 140, 60, "Worker v2", role="amber")
+                p1 = drawio_kit.DiagramPage("Overview", width=500, height=240, include_user_config=False)
+                a = p1.box(40, 60, 140, 60, "Ingest v2", role="blue")
+                b = p1.box(280, 60, 140, 60, "Store", role="teal")
+                p1.edge(a, b, label="write", exit_port=(1, 0.5), entry_port=(0, 0.5))
+                book.add_page(p2)
+                book.add_page(p1)
+                return book
+
+            rc1 = drawio_kit.run_build_cli(target, build_v1, argv=["--build-only", "--preserve-ids"])
+            self.assertEqual(rc1, 0)
+            root1 = ET.fromstring(target.read_bytes())
+            ids1 = {d.get("name"): d.get("id") for d in root1.findall("diagram")}
+            pref1 = {
+                d.get("name"): next(
+                    c.get("id", "").rpartition("-")[0]
+                    for c in d.iter("mxCell")
+                    if c.get("id") not in {"0", "1"} and "-" in (c.get("id") or "")
+                )
+                for d in root1.findall("diagram")
+            }
+
+            rc2 = drawio_kit.run_build_cli(target, build_v2, argv=["--build-only", "--preserve-ids"])
+            self.assertEqual(rc2, 0)
+            root2 = ET.fromstring(target.read_bytes())
+            ids2 = {d.get("name"): d.get("id") for d in root2.findall("diagram")}
+            pref2 = {
+                d.get("name"): next(
+                    c.get("id", "").rpartition("-")[0]
+                    for c in d.iter("mxCell")
+                    if c.get("id") not in {"0", "1"} and "-" in (c.get("id") or "")
+                )
+                for d in root2.findall("diagram")
+            }
+            self.assertEqual(ids1, ids2)
+            self.assertEqual(pref1, pref2)
+
+    def test_auto_size_box_corridor_route_and_fan_out_zero_crossings(self) -> None:
+        import validate_drawio
+
+        w, h = drawio_kit.auto_size_box("Short label", grid=10)
+        self.assertEqual(w % 10, 0)
+        self.assertEqual(h % 10, 0)
+        w_wrap, h_wrap = drawio_kit.auto_size_box(
+            "A fairly long technical description that should wrap cleanly onto multiple lines",
+            max_w=180,
+            grid=10,
+        )
+        self.assertLessEqual(w_wrap, 180)
+        self.assertGreater(h_wrap, h)
+
+        for direction in ("right", "left", "down", "up"):
+            book = drawio_kit.DiagramBook()
+            p = drawio_kit.DiagramPage(
+                f"Fan-{direction}", width=900, height=700, id_seed=f"fan-{direction}", include_user_config=False
+            )
+            if direction == "right":
+                src = p.box(60, 260, 150, 120, "Router", role="purple")
+                targets = [
+                    p.box(460, 80, 160, 60, "Top", role="blue"),
+                    p.box(460, 290, 160, 60, "Mid", role="teal"),
+                    p.box(460, 500, 160, 60, "Bot", role="amber"),
+                ]
+            elif direction == "left":
+                src = p.box(620, 260, 150, 120, "Router", role="purple")
+                targets = [
+                    p.box(120, 80, 160, 60, "Top", role="blue"),
+                    p.box(120, 290, 160, 60, "Mid", role="teal"),
+                    p.box(120, 500, 160, 60, "Bot", role="amber"),
+                ]
+            elif direction == "down":
+                src = p.box(340, 60, 200, 80, "Router", role="purple")
+                targets = [
+                    p.box(80, 380, 160, 60, "Left", role="blue"),
+                    p.box(360, 380, 160, 60, "Center", role="teal"),
+                    p.box(640, 380, 160, 60, "Right", role="amber"),
+                ]
+            else:
+                src = p.box(340, 520, 200, 80, "Router", role="purple")
+                targets = [
+                    p.box(80, 120, 160, 60, "Left", role="blue"),
+                    p.box(360, 120, 160, 60, "Center", role="teal"),
+                    p.box(640, 120, 160, 60, "Right", role="amber"),
+                ]
+            eids = p.fan_out(src, targets, direction=direction, labels=["first", "second", "third"])
+            self.assertEqual(len(eids), 3)
+            book.add_page(p)
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / f"fan-{direction}.drawio"
+                book.write(path)
+                issues = validate_drawio.validate_file(path)
+                self.assertEqual(issues, [], f"{direction}: {[i.format() for i in issues]}")
+
+        p_cor = drawio_kit.DiagramPage("Corridor", width=600, height=400, include_user_config=False)
+        n1 = p_cor.box(40, 60, 140, 60, "A", role="blue")
+        n2 = p_cor.box(360, 220, 140, 60, "B", role="teal")
+        p_cor.corridor_route(n1, n2, corridor_x=270, label="hop")
+        with self.assertRaises(ValueError):
+            p_cor.corridor_route(n1, n2)
+        with self.assertRaises(ValueError):
+            p_cor.corridor_route(n1, n2, corridor_x=200, corridor_y=150)
+
 
 if __name__ == "__main__":
     unittest.main()

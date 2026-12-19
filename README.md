@@ -4,7 +4,7 @@
 [![Export Smoke](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml/badge.svg)](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/drawio-diagrams)](https://github.com/websanya/drawio-diagrams/releases/latest)
 
-`drawio-diagrams` builds editable `.drawio` diagrams for AI coding agents with non-crossing orthogonal routing. It writes uncompressed Electron XML with random 20-character IDs, supports `--export-only` to keep manual edits, and avoids the macOS Launch Services crash.
+`drawio-diagrams` builds editable `.drawio` diagrams for AI coding agents with non-crossing orthogonal routing, modular C4 / UML sequence / ER (Crow's Foot & SQL DDL) builders, and geometric routing checks. It writes uncompressed Electron XML with native 20-character IDs (random or deterministic via `id_seed` / `--preserve-ids`), supports `--export-only` to keep manual edits, and avoids the macOS Launch Services crash.
 
 It works across Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and any agent that implements the [Agent Skills](https://agentskills.io) standard. Included in [Agentic Awesome Skills](https://github.com/sickn33/agentic-awesome-skills) (`v22.2.0+`, [aaskills.tech](https://aaskills.tech/)).
 
@@ -42,10 +42,11 @@ Install it as a Claude Code plugin:
 
 Invoke the skill automatically from a matching request, or call it with `/drawio-diagrams` in Claude Code or `$drawio-diagrams` in Codex:
 
-- "Build a `.drawio` architecture diagram for our order ingestion service with PostgreSQL, Kafka, and async workers, then export PNG and SVG."
-- "Create a service data flow diagram in `.drawio` format with non-crossing orthogonal arrows and re-save uncompressed XML for Confluence."
+- "Build a `.drawio` C4 Level 2 container diagram for our storefront with customer, web app, Go API, PostgreSQL, and external payment PSP."
+- "Convert this PostgreSQL `CREATE TABLE` DDL into an editable `.drawio` ER diagram with Crow's Foot cardinality in `editorial-dark`."
+- "Create a UML sequence diagram in `.drawio` for our checkout payment flow with an `alt`/`else` retry branch and export PNG."
 - "I adjusted labels in `slides.drawio` inside Draw.io Desktop. Re-export every page at 3x PNG without overwriting my XML edits."
-- "Нарисуй в draw.io схему потоков данных для сервиса авторизации и биллинга без пересечений и выгрузи PNG."
+- "Нарисуй в draw.io схему потоков данных или C4-схему для сервиса авторизации и биллинга без пересечений и выгрузи PNG."
 
 ---
 
@@ -87,6 +88,30 @@ Source files: [`examples/editorial-light.drawio`](examples/editorial-light.drawi
   <img alt="Order event pipeline in editorial light and dark themes" src="examples/editorial-light.png">
 </picture>
 
+### 5. C4 Level 2 container diagram (`C4Diagram` in `editorial-light`)
+
+Built with [`scripts/notations/c4.py`](skills/drawio-diagrams/scripts/notations/c4.py) and checked with `validate_drawio.py --strict-warnings --notation c4`.
+
+[Source file `examples/c4-containers.drawio`](examples/c4-containers.drawio)
+
+![Storefront C4 Level 2 container diagram](examples/c4-containers.png)
+
+### 6. UML sequence diagram (`SequenceDiagram` in `pastel-technical`)
+
+Built with [`scripts/notations/sequence.py`](skills/drawio-diagrams/scripts/notations/sequence.py) using deterministic actor spacing, activation bars, `alt`/`else` fragments, and side notes. Checked with `--notation sequence`.
+
+[Source file `examples/order-sequence.drawio`](examples/order-sequence.drawio)
+
+![Checkout payment UML sequence diagram](examples/order-sequence.png)
+
+### 7. ER / Crow's Foot schema from PostgreSQL DDL (`ERDiagram` + `ddl_to_drawio.py` in `editorial-dark`)
+
+Generated directly from SQL `CREATE TABLE` statements with PK/FK/UQ badges and native draw.io Crow's Foot cardinality arrows (`ERmandOne`, `ERzeroToMany`, `ERzeroToOne`). Checked with `--notation er`.
+
+[Source file `examples/commerce-er.drawio`](examples/commerce-er.drawio)
+
+![Commerce relational ER diagram in editorial dark theme](examples/commerce-er.png)
+
 ---
 
 ## Why this skill exists
@@ -107,8 +132,10 @@ Most diagram generators pass nodes to an automatic layout engine and write synth
 
 | Script | Purpose |
 |---|---|
-| [`skills/drawio-diagrams/scripts/drawio_kit.py`](skills/drawio-diagrams/scripts/drawio_kit.py) | Builds native XML in four z-order layers from zones to edges, nodes, and labels, includes five presets, measures text with Pillow or built-in widths, and provides `run_build_cli` with `--build-only`, `--export-only`, and `--pages`. |
-| [`skills/drawio-diagrams/scripts/validate_drawio.py`](skills/drawio-diagrams/scripts/validate_drawio.py) | Checks XML structure, IDs, edges, bounds, overlaps, HTML text fit, and secrets; supports `--strict-warnings`, `--check-no-yo`, and `--json`. |
+| [`skills/drawio-diagrams/scripts/drawio_kit.py`](skills/drawio-diagrams/scripts/drawio_kit.py) | Builds native XML in four z-order layers, includes five presets, deterministic `id_seed` / `--preserve-ids`, `fan_out()` / `corridor_route()` / `auto_size_box()`, Pillow or stdlib text metrics, and `run_build_cli` (`--build-only`, `--export-only`, `--pages`, `--notation`, `--no-routing-checks`). |
+| [`skills/drawio-diagrams/scripts/notations/`](skills/drawio-diagrams/scripts/notations/__init__.py) | Lazy modular builders on top of `drawio_kit.py`: `C4Diagram` (`c4.py`), `SequenceDiagram` (`sequence.py`), and `ERDiagram` (`er.py`). |
+| [`skills/drawio-diagrams/scripts/ddl_to_drawio.py`](skills/drawio-diagrams/scripts/ddl_to_drawio.py) | Parses PostgreSQL/SQL `CREATE TABLE` and `ALTER TABLE` constraints (PK, UNIQUE, FK, multi-schema) into editable Crow's Foot `.drawio` ER diagrams. |
+| [`skills/drawio-diagrams/scripts/validate_drawio.py`](skills/drawio-diagrams/scripts/validate_drawio.py) | Checks XML structure, native IDs, edge crossings (`EDGE_CROSSING`), edge-through-node (`EDGE_THROUGH_NODE`), z-order (`Z_ORDER_VIOLATION`), bounds, overlaps, HTML text fit, secrets, and `--notation c4|sequence|er`. |
 | [`skills/drawio-diagrams/scripts/drawio_export.py`](skills/drawio-diagrams/scripts/drawio_export.py) | Exports PNG, SVG, PDF, and XML through Draw.io Desktop using Launch Services and `kqueue` on macOS, `xvfb-run` on headless Linux, and auto-detected paths on Windows, with stdlib artifact verification before transactional replacement. |
 
 ### Platform export notes

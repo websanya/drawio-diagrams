@@ -1,6 +1,6 @@
 {
   "skill": "drawio-diagrams",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "cases": [
     {
       "id": "trigger-en-architecture",
@@ -65,6 +65,30 @@
       "should_trigger": false,
       "reason": "Unrelated database migration task.",
       "prompt": "Optimize this PostgreSQL query and add a composite index on (tenant_id, created_at)."
+    },
+    {
+      "id": "trigger-en-c4-container",
+      "should_trigger": true,
+      "prompt": "Build a C4 Level 2 container diagram in .drawio format for our storefront with customer, Next.js web app, Go API, PostgreSQL database, and external payment PSP.",
+      "expectations": [
+        "Loads references/notations/c4.md and uses C4Diagram primitives with [Container: ...] and [External System] tags.",
+        "Passes validate_drawio.py --strict-warnings --notation c4 with zero unlabeled relationships and zero crossings."
+      ]
+    },
+    {
+      "id": "trigger-en-ddl-er",
+      "should_trigger": true,
+      "prompt": "Turn this PostgreSQL CREATE TABLE schema into an editable draw.io ER diagram with Crow's Foot cardinality arrows in editorial-dark theme.",
+      "expectations": [
+        "Loads references/notations/er.md and uses ddl_to_drawio.py or ERDiagram with ERmandOne/ERzeroToMany Crow's Foot edges.",
+        "Passes validate_drawio.py --strict-warnings --notation er with zero crossings or overlaps."
+      ]
+    },
+    {
+      "id": "negative-executable-bpmn",
+      "should_trigger": false,
+      "reason": "Executable OMG BPMN 2.0 XML for Camunda/Zeebe engines is out of scope.",
+      "prompt": "Generate a Camunda 8 executable BPMN 2.0 XML file with Zeebe service task headers and FEEL expressions."
     }
   ]
 }

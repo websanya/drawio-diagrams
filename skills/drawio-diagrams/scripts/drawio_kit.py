@@ -16,7 +16,10 @@ Key guarantees:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib
 import json
+import math
 import os
 import secrets
 import sys
@@ -56,7 +59,19 @@ _FALLBACK_WIDTH_SCALE: dict[str, float] = {
     "montserrat": 1.08,
 }
 
-_OPEN_ARROWS = frozenset({"none", "open", "openThin"})
+_OPEN_ARROWS = frozenset(
+    {
+        "none",
+        "open",
+        "openThin",
+        "ERone",
+        "ERmandOne",
+        "ERmany",
+        "ERoneToMany",
+        "ERzeroToOne",
+        "ERzeroToMany",
+    }
+)
 
 # Sentinel: distinguishes "bg not passed" from an explicit bg=None in edge_label().
 _UNSET = object()
@@ -267,6 +282,25 @@ PRESETS: dict[str, dict] = {
 def random_id(length: int = 20) -> str:
     """Return a URL-safe random ID matching desktop draw.io's native format."""
     return "".join(secrets.choice(_ID_ALPHABET) for _ in range(length))
+
+
+def deterministic_id(seed: str, length: int = 20) -> str:
+    """Return a stable native draw.io-style ID derived from seed (always mixed A-Z, a-z, 0-9)."""
+    if length < 3:
+        raise ValueError("deterministic_id requires length >= 3")
+    pools = ("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789")
+    fixed = [
+        pool[int.from_bytes(hashlib.sha256(f"{seed}:fix:{i}".encode()).digest()[:4], "big") % len(pool)]
+        for i, pool in enumerate(pools)
+    ]
+    raw = bytearray()
+    counter = 0
+    while len(raw) < length - len(pools):
+        raw.extend(hashlib.sha256(f"{seed}:{counter}".encode()).digest())
+        counter += 1
+    chars = fixed + [_ID_ALPHABET[b % len(_ID_ALPHABET)] for b in raw[: length - len(pools)]]
+    order = sorted(range(length), key=lambda i: hashlib.sha256(f"{seed}:shuffle:{i}".encode()).digest())
+    return "".join(chars[i] for i in order)
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -485,6 +519,58 @@ def _normalize_lines(value: str | Sequence[str]) -> list[str]:
     return lines
 
 
+def _greedy_wrap(line: str, avail_w: float, font_size: float, font_family: str, bold: bool, italic: bool) -> list[str]:
+    words = line.split()
+    if not words:
+        return [""]
+    out: list[str] = []
+    cur = words[0]
+    for word in words[1:]:
+        candidate = f"{cur} {word}"
+        if measure_text(candidate, font_size, font_family, bold=bold, italic=italic) <= avail_w:
+            cur = candidate
+        else:
+            out.append(cur)
+            cur = word
+    out.append(cur)
+    return out
+
+
+def auto_size_box(
+    text: str | Sequence[str],
+    *,
+    font_size: float = 13,
+    font_family: str = "Arial",
+    bold: bool = False,
+    italic: bool = False,
+    padding_x: float = 14,
+    padding_y: float = 10,
+    line_height: float = 1.25,
+    min_w: float = 100,
+    min_h: float = 44,
+    max_w: float | None = None,
+    grid: int = 10,
+) -> tuple[int, int]:
+    """Return grid-snapped (w, h) that fits text, optionally word-wrapped to max_w."""
+    lines = _normalize_lines(text)
+    if max_w is not None and lines and max_w > 2 * padding_x:
+        avail = max_w - 2 * padding_x
+        lines = [
+            wrapped for line in lines for wrapped in _greedy_wrap(line, avail, font_size, font_family, bold, italic)
+        ]
+    content_w = (
+        max(measure_text(line, font_size, font_family, bold=bold, italic=italic) for line in lines) if lines else 0.0
+    )
+    content_h = len(lines) * font_size * line_height
+    w = max(min_w, content_w + 2 * padding_x)
+    h = max(min_h, content_h + 2 * padding_y)
+    if grid > 1:
+        w = math.ceil(w / grid) * grid
+        h = math.ceil(h / grid) * grid
+        return int(w), int(h)
+    return math.ceil(w), math.ceil(h)
+
+
 class DiagramPage:
     """Single draw.io page with strict 4-layer z-order and native random IDs."""
 
@@ -504,6 +590,7 @@ class DiagramPage:
         include_user_config: bool = True,
         check_bounds: bool = True,
         check_text_fit: bool = True,
+        id_seed: str | None = None,
     ) -> None:
         all_presets = load_presets(presets_override, include_user_config=include_user_config)
         if preset not in all_presets:
@@ -511,8 +598,12 @@ class DiagramPage:
         self.preset_name = preset
         self.preset = all_presets[preset]
         self.name = name
-        self.diagram_id = random_id(20)
-        self.prefix = random_id(20)
+        if id_seed:
+            self.diagram_id = deterministic_id(f"{id_seed}:diagram:{name}")
+            self.prefix = deterministic_id(f"{id_seed}:prefix:{name}")
+        else:
+            self.diagram_id = random_id(20)
+            self.prefix = random_id(20)
         self.font = self.preset.get("font", "Arial")
         self.background = background or self.preset.get("background", "#FFFFFF")
         self.page = page
@@ -559,6 +650,33 @@ class DiagramPage:
     def _next_id(self) -> str:
         self._seq += 1
         return f"{self.prefix}-{self._seq}"
+
+    def _rekey_ids(self, new_diagram_id: str, new_prefix: str) -> None:
+        """Swap diagram_id and cell prefix in place across all cells and stored rects."""
+        old_prefix = self.prefix
+        self.diagram_id = new_diagram_id
+        self.prefix = new_prefix
+        old_tag, new_tag = f"{old_prefix}-", f"{new_prefix}-"
+
+        def _swap(value: str) -> str:
+            return new_tag + value[len(old_tag) :] if value.startswith(old_tag) else value
+
+        for bucket in (
+            self._bg_cells,
+            self._bg_frame_cells,
+            self._edge_cells,
+            self._node_cells,
+            self._label_cells,
+        ):
+            for cell in bucket:
+                cid = cell.get("id")
+                if cid is not None:
+                    cell.set("id", _swap(cid))
+                for attr in ("source", "target", "parent"):
+                    ref = cell.get(attr)
+                    if ref is not None:
+                        cell.set(attr, _swap(ref))
+        self.rects = {_swap(key): rect for key, rect in self.rects.items()}
 
     def _role_cfg(self, role: str, *, required: bool = True) -> dict:
         roles = self.preset.get("roles") or {}
@@ -1074,6 +1192,155 @@ class DiagramPage:
         self._edge_cells.append(cell)
         return cid
 
+    def corridor_route(
+        self,
+        source: str,
+        target: str,
+        *,
+        corridor_x: float | None = None,
+        corridor_y: float | None = None,
+        exit_port: tuple[float, float] | None = None,
+        entry_port: tuple[float, float] | None = None,
+        **edge_kwargs,
+    ) -> str:
+        """Route source -> target orthogonally through one explicit vertical or horizontal corridor."""
+        if (corridor_x is None) == (corridor_y is None):
+            raise ValueError("corridor_route requires exactly one of corridor_x or corridor_y")
+        sr = self.rect(source)
+        tr = self.rect(target)
+        if corridor_y is not None:
+            cy = float(corridor_y)
+            if exit_port is None:
+                exit_port = (0.5, 1.0) if cy >= sr.cy else (0.5, 0.0)
+            if entry_port is None:
+                entry_port = (0.5, 0.0) if cy <= tr.cy else (0.5, 1.0)
+            sx = sr.left + exit_port[0] * sr.w
+            tx = tr.left + entry_port[0] * tr.w
+            points = ((sx, cy), (tx, cy))
+        else:
+            assert corridor_x is not None
+            cx = float(corridor_x)
+            if exit_port is None:
+                exit_port = (1.0, 0.5) if cx >= sr.cx else (0.0, 0.5)
+            if entry_port is None:
+                entry_port = (0.0, 0.5) if cx <= tr.cx else (1.0, 0.5)
+            sy = sr.top + exit_port[1] * sr.h
+            ty = tr.top + entry_port[1] * tr.h
+            points = ((cx, sy), (cx, ty))
+        return self.edge(source, target, exit_port=exit_port, entry_port=entry_port, points=points, **edge_kwargs)
+
+    def fan_out(
+        self,
+        source: str,
+        targets: Sequence[str],
+        *,
+        direction: str = "right",
+        corridor_offset: float = 28.0,
+        lane_gap: float = 14.0,
+        kind: str = "flow",
+        labels: Sequence[str] | None = None,
+        **edge_kwargs,
+    ) -> list[str]:
+        """Fan orthogonal edges from one source to multiple targets without branch crossings."""
+        if direction not in ("right", "left", "down", "up"):
+            raise ValueError(f"fan_out direction must be right/left/down/up, got {direction!r}")
+        if not targets:
+            return []
+        if labels is not None and len(labels) != len(targets):
+            raise ValueError(f"fan_out labels length {len(labels)} != targets length {len(targets)}")
+        sr = self.rect(source)
+        target_rects = {tid: self.rect(tid) for tid in targets}
+        axis = "cy" if direction in ("right", "left") else "cx"
+        order = sorted(range(len(targets)), key=lambda i: (getattr(target_rects[targets[i]], axis), i))
+        n = len(order)
+        ports = [0.5] if n == 1 else [0.2 + 0.6 * k / (n - 1) for k in range(n)]
+        port_by_index = {order[k]: ports[k] for k in range(n)}
+        port_coord = [
+            (sr.top + port_by_index[i] * sr.h)
+            if direction in ("right", "left")
+            else (sr.left + port_by_index[i] * sr.w)
+            for i in range(n)
+        ]
+        tgt_coord = [getattr(target_rects[targets[i]], axis) for i in range(n)]
+        succ: list[list[int]] = [[] for _ in range(n)]
+        indeg = [0] * n
+        for owner in range(n):
+            lo, hi = min(port_coord[owner], tgt_coord[owner]), max(port_coord[owner], tgt_coord[owner])
+            for other in range(n):
+                if other == owner:
+                    continue
+                if lo < port_coord[other] < hi:
+                    succ[other].append(owner)
+                    indeg[owner] += 1
+                if lo < tgt_coord[other] < hi:
+                    succ[owner].append(other)
+                    indeg[other] += 1
+        ready = [i for i in range(n) if indeg[i] == 0]
+        topo: list[int] = []
+        while ready:
+            ready.sort()
+            node = ready.pop(0)
+            topo.append(node)
+            for nxt in succ[node]:
+                indeg[nxt] -= 1
+                if indeg[nxt] == 0:
+                    ready.append(nxt)
+        if len(topo) == n:
+            lane_rank = {targets[i]: rank for rank, i in enumerate(topo)}
+        else:
+            lane_rank = {
+                tid: rank
+                for rank, tid in enumerate(
+                    sorted(
+                        targets,
+                        key=lambda tid: (-abs(getattr(target_rects[tid], axis) - getattr(sr, axis)), tid),
+                    )
+                )
+            }
+        edge_ids: list[str] = []
+        for idx, tid in enumerate(targets):
+            tr = target_rects[tid]
+            port = port_by_index[idx]
+            lane = lane_rank[tid]
+            if direction == "right":
+                exit_port = (1.0, port)
+                entry_port = (0.0, 0.5)
+                y = sr.top + port * sr.h
+                lane_x = sr.right + corridor_offset + lane * lane_gap
+                points = ((lane_x, y), (lane_x, tr.cy))
+            elif direction == "left":
+                exit_port = (0.0, port)
+                entry_port = (1.0, 0.5)
+                y = sr.top + port * sr.h
+                lane_x = sr.left - corridor_offset - lane * lane_gap
+                points = ((lane_x, y), (lane_x, tr.cy))
+            elif direction == "down":
+                exit_port = (port, 1.0)
+                entry_port = (0.5, 0.0)
+                x = sr.left + port * sr.w
+                lane_y = sr.bottom + corridor_offset + lane * lane_gap
+                points = ((x, lane_y), (tr.cx, lane_y))
+            else:
+                exit_port = (port, 0.0)
+                entry_port = (0.5, 1.0)
+                x = sr.left + port * sr.w
+                lane_y = sr.top - corridor_offset - lane * lane_gap
+                points = ((x, lane_y), (tr.cx, lane_y))
+            label = labels[idx] if labels is not None else ""
+            edge_ids.append(
+                self.edge(
+                    source,
+                    tid,
+                    label=label,
+                    kind=kind,
+                    exit_port=exit_port,
+                    entry_port=entry_port,
+                    points=points,
+                    **edge_kwargs,
+                )
+            )
+        return edge_ids
+
     def legend(
         self,
         x: float,
@@ -1226,6 +1493,74 @@ class DiagramBook:
         target.write_bytes(self.to_xml_bytes())
         return target
 
+    def preserve_ids_from(self, existing_path: Path | str) -> None:
+        """Reuse diagram IDs and cell prefixes from an existing .drawio file to keep git diffs minimal."""
+        path = Path(existing_path)
+        if not path.is_file():
+            return
+        try:
+            root = ET.parse(path).getroot()
+        except (ET.ParseError, OSError, UnicodeDecodeError):
+            return
+        if root.tag != "mxfile":
+            return
+
+        def _looks_native(val: str) -> bool:
+            return (
+                len(val) >= 16
+                and all(ch in _ID_ALPHABET for ch in val)
+                and any(ch.isdigit() or ch.isupper() for ch in val)
+                and any(ch.islower() for ch in val)
+            )
+
+        entries: list[tuple[str, str, str]] = []
+        for diagram in root.findall("diagram"):
+            prefix = ""
+            for cell in diagram.iter("mxCell"):
+                cid = cell.get("id") or ""
+                if cid in {"0", "1"} or "-" not in cid:
+                    continue
+                head, _, tail = cid.rpartition("-")
+                if head and tail.isdigit() and _looks_native(head):
+                    prefix = head
+                    break
+            raw_did = diagram.get("id", "")
+            did = raw_did if _looks_native(raw_did) else ""
+            entries.append((diagram.get("name", ""), did, prefix))
+
+        used_dids: set[str] = set()
+        used_prefixes: set[str] = set()
+        taken: set[int] = set()
+        matched_pages: set[int] = set()
+
+        # Pass 1: unique page-name matches take precedence so reordered pages keep their own IDs.
+        for p_idx, page in enumerate(self.pages):
+            same_name = [i for i, (name, _did, _pref) in enumerate(entries) if name == page.name and i not in taken]
+            if len(same_name) != 1:
+                continue
+            idx = same_name[0]
+            _name, did, pref = entries[idx]
+            taken.add(idx)
+            matched_pages.add(p_idx)
+            if did and pref and did not in used_dids and pref not in used_prefixes:
+                used_dids.add(did)
+                used_prefixes.add(pref)
+                page._rekey_ids(did, pref)
+
+        # Pass 2: positional fallback for renamed or unmatched pages.
+        for p_idx, page in enumerate(self.pages):
+            if p_idx in matched_pages:
+                continue
+            idx = next((i for i in range(len(entries)) if i not in taken), None)
+            if idx is None:
+                continue
+            _name, did, pref = entries[idx]
+            taken.add(idx)
+            if did and pref and did not in used_dids and pref not in used_prefixes:
+                used_dids.add(did)
+                used_prefixes.add(pref)
+                page._rekey_ids(did, pref)
+
 
 def run_build_cli(
     drawio_path: Path | str,
@@ -1239,6 +1574,9 @@ def run_build_cli(
     embed_diagram: bool = False,
     check_no_yo: bool = False,
     strict_warnings: bool = False,
+    preserve_ids: bool = False,
+    notation: str | None = None,
+    routing_checks: bool = True,
     argv: Sequence[str] | None = None,
 ) -> int:
     """Standard CLI runner for project diagram builders with --build-only / --export-only."""
@@ -1264,6 +1602,24 @@ def run_build_cli(
         help="Treat validation warnings as errors.",
     )
     parser.add_argument(
+        "--preserve-ids",
+        action=argparse.BooleanOptionalAction,
+        default=preserve_ids,
+        help="Reuse diagram IDs and cell prefixes from the existing .drawio file on rebuild.",
+    )
+    parser.add_argument(
+        "--notation",
+        default=notation,
+        choices=("c4", "sequence", "er"),
+        help="Optional notation check passed to validate_drawio (c4, sequence, er).",
+    )
+    parser.add_argument(
+        "--routing-checks",
+        action=argparse.BooleanOptionalAction,
+        default=routing_checks,
+        help="Run geometric routing checks (edge crossings, edge-through-node, z-order).",
+    )
+    parser.add_argument(
         "--formats", default=",".join(formats), help="Comma-separated export formats (png,svg,pdf,xml)."
     )
     parser.add_argument("--scale", type=float, default=scale, help="PNG export scale factor (default: 2).")
@@ -1287,6 +1643,8 @@ def run_build_cli(
     target = Path(drawio_path)
     if not args.export_only:
         book = build_fn(args.presets_file)
+        if args.preserve_ids and target.is_file():
+            book.preserve_ids_from(target)
         book.write(target)
         print(f"Built: {target}", flush=True)
     elif not target.is_file():
@@ -1300,7 +1658,13 @@ def run_build_cli(
     if not args.skip_validate:
         import validate_drawio
 
-        issues = validate_drawio.validate_file(target, check_no_yo=args.check_no_yo)
+        issues = validate_drawio.validate_file(
+            target,
+            check_no_yo=args.check_no_yo,
+            notation=args.notation,
+            routing_checks=args.routing_checks,
+            check_z_order=args.routing_checks and not args.export_only,
+        )
         bad = [i for i in issues if i.severity == "ERROR" or (args.strict_warnings and i.severity == "WARNING")]
         for issue in issues:
             print(issue.format(), file=sys.stderr if issue.severity == "ERROR" else sys.stdout)
@@ -1357,3 +1721,24 @@ def run_build_cli(
             print(f"Exported: {out_file}", flush=True)
 
     return 0
+
+
+_LAZY_NOTATION_EXPORTS: dict[str, tuple[str, str]] = {
+    "C4Diagram": ("notations.c4", "C4Diagram"),
+    "SequenceDiagram": ("notations.sequence", "SequenceDiagram"),
+    "ERColumn": ("notations.er", "ERColumn"),
+    "ERTable": ("notations.er", "ERTable"),
+    "ERDiagram": ("notations.er", "ERDiagram"),
+}
+
+
+def __getattr__(name: str) -> object:
+    """Lazily re-export optional notation builders from scripts/notations/."""
+    entry = _LAZY_NOTATION_EXPORTS.get(name)
+    if entry is not None:
+        scripts_dir = str(Path(__file__).resolve().parent)
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        module_name, attr = entry
+        return getattr(importlib.import_module(module_name), attr)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
