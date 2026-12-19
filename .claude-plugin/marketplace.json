@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Marketplace for the drawio-diagrams plugin with editable draw.io architecture, C4, DFD, UML sequence, ER/DDL, and slide diagrams.",
-    "version": "1.2.1"
+    "version": "1.2.2"
   },
   "plugins": [
     {
       "name": "drawio-diagrams",
       "source": "./",
       "description": "Human-editable draw.io architecture, C4, DFD, UML sequence, ER/DDL, and presentation diagrams with native Electron XML, routing linter, and --export-only re-renders.",
-      "version": "1.2.1"
+      "version": "1.2.2"
     }
   ]
 }

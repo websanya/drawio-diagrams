@@ -157,7 +157,7 @@ jobs:
 
       - name: Validate example .drawio diagrams
         run: |
-          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo examples/*.drawio
-          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --notation c4 examples/c4-containers.drawio
-          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --notation sequence examples/order-sequence.drawio
-          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --notation er examples/commerce-er.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --check-contrast examples/*.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --check-contrast --notation c4 examples/c4-containers.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --check-contrast --notation sequence examples/order-sequence.drawio
+          python3 skills/drawio-diagrams/scripts/validate_drawio.py --strict-warnings --check-no-yo --check-contrast --notation er examples/commerce-er.drawio

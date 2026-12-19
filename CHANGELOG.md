@@ -4,6 +4,25 @@ All notable changes to `drawio-diagrams` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-19
+
+### Fixed
+- **WCAG 1.4.11 non-text contrast across all built-in presets (`drawio_kit.py`):** darkened card, zone, legend, and loop strokes in `pastel-technical`, `architecture-classic`, and `slide-clean` so every built-in preset meets >= 3.0:1 non-text contrast (and upgraded `pastel-technical` amber accents to AAA `#854D0E`).
+- **Dark-theme XML fallback and tinted-zone edge backdrops (`drawio_kit.py`):** emitted explicit `fontColor` on HTML `card()` styles so dark themes never fall back to `#000000`, and made `edge()` / `edge_label()` automatically inherit the fill color of the innermost tinted `zone()` behind the label to prevent light/white backdrop patches.
+- **Notation builders (`notations/{c4,sequence,er}.py`):**
+  - `C4Diagram`: rendered `database=True` cylinders with unified bold-accent HTML card typography and lid clearance, and added optional `elements=[...]` color swatches to `C4Diagram.legend()`.
+  - `SequenceDiagram`: implemented mutually exclusive activation-bar lifecycles across `alt`/`else` branches (closing and restoring entry-active bars per operand so bars never leak across branches), high-contrast activation bars and frame borders, framed UML `[guard]` badges on `else` dividers, classic dog-ear note shapes (`shape=note`), and equalized column rhythm.
+  - `ERDiagram`: added `FK/UQ` combined badges, aligned 3-column borderless HTML tables inside entity boxes, `ERDiagram.legend()` + `build_from_tables(..., include_legend=True)`, and tighter default `label_padding=(2, 5)` + `gap_x=140` so labels never clip Crow's Foot rings.
+- **Validator contrast & layout guardrails (`validate_drawio.py`):** added `DARK_FALLBACK_FONT_COLOR` warning for dark vertices with low-contrast style `fontColor`, `LABEL_ON_ZONE_BORDER` warning for edge labels overlapping dashed zone borders, and opt-in `--check-contrast` (`check_contrast=True`) checking WCAG 1.4.11 (`>= 3.0:1`) non-text stroke contrast against enclosing zone fills or page background (`LOW_NONTEXT_CONTRAST`).
+- **Architectural and visual overhaul of all 8 examples (`examples/build_examples.py`):**
+  - `c4-containers`: added `Message Broker [Container: RabbitMQ]`, bidirectional `Payment PSP` webhooks, full element+edge C4 Legend, and generous edge label spacing.
+  - `order-sequence`: ordered `Orders DB` before `Payment PSP`, added `UPSERT` idempotency check, split `[authorized]` (`201`), `[declined]` (`402`), and `[PSP timeout]` (self-call `timeout after 5s` -> `202 Accepted (Retry-After)` with dog-ear note), and added DB activation + `committed` replies.
+  - `commerce-er`: updated DDL to realistic e-commerce (`payments` `1:0..*` with `idempotency_key`, `status`, `currency`; `order_items.unit_price_cents`) with `ER Legend` filling the bottom-right grid slot.
+  - `architecture-dfd`: fixed `Audit Archive` flow direction (`Kafka Bus -> Audit Archive`), separated `Internal platform` and `External systems` trust zones, made `OTP verify / claims` bidirectional, and removed zone-border label overlaps.
+  - `event-pipeline` / `editorial-light` / `editorial-dark`: replaced dual-write with transactional outbox (`PostgreSQL + outbox` -> `Event broker & workers`) and routed OTLP telemetry from `API gateway` and `Ingestion service` via clean outer corridors.
+  - `slide-workflow`: numbered steps `1..5`, widened inter-card arrow shafts (`42px`), tightened vertical margins (`1120x380`), and clarified loop exit/repeat wording.
+  - Enabled `--embed-diagram` on all 8 exported PNG examples and refreshed all `site/assets/*.webp` gallery previews.
+
 ## [1.2.1] - 2026-12-19
 
 ### Fixed

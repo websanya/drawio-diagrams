@@ -1,6 +1,6 @@
 [project]
 name = "drawio-diagrams"
-version = "1.2.1"
+version = "1.2.2"
 description = "Human-editable draw.io Agent Skill with non-crossing orthogonal routing and native CLI export"
 readme = "README.md"
 license = { text = "MIT" }

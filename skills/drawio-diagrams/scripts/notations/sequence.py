@@ -68,6 +68,27 @@ def _snap(val: float, grid: int = 10) -> int:
     return math.ceil(val / grid) * grid
 
 
+def _hex_rgb(value: str) -> tuple[int, int, int] | None:
+    v = str(value).strip().lstrip("#")
+    if len(v) == 3:
+        v = "".join(c * 2 for c in v)
+    if len(v) != 6:
+        return None
+    try:
+        return (int(v[0:2], 16), int(v[2:4], 16), int(v[4:6], 16))
+    except ValueError:
+        return None
+
+
+def _perceived_luma(value: str) -> float | None:
+    """Perceived luma in [0, 1] for light-vs-dark activation bar selection."""
+    rgb = _hex_rgb(value)
+    if rgb is None:
+        return None
+    r, g, b = rgb
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+
+
 class SequenceDiagram:
     """Linear deterministic UML Sequence builder with automatic spacing and multi-page splits."""
 
@@ -222,7 +243,8 @@ class SequenceDiagram:
 
     def _note_size(self, step: _NoteStep) -> tuple[float, float]:
         max_w = max(measure_text(line, 11, self.font) for line in step.lines)
-        w = float(_snap(max(110.0, max_w + 26.0), 10))
+        # +10px extra right width so wrapped text never touches the dog-ear folded corner.
+        w = float(_snap(max(110.0, max_w + 36.0), 10))
         h = float(_snap(max(34.0, len(step.lines) * 15.0 + 16.0), 10))
         return w, h
 
@@ -247,6 +269,39 @@ class SequenceDiagram:
                     total += self._measure_item_height(child)
             return total + 14.0
         return 0.0
+
+    def _edge_dash_stroke(self) -> str:
+        """Resolve the dash edge stroke from edges.dash.stroke with a solid fallback."""
+        edges_cfg = self.preset.get("edges") or {}
+        dash_cfg = edges_cfg.get("dash") if isinstance(edges_cfg.get("dash"), dict) else {}
+        raw = str(dash_cfg.get("stroke") or "").strip()
+        if not raw or raw.upper() == "#CBD5E1":
+            return "#64748B"
+        return raw
+
+    def _bg_luminance(self) -> float | None:
+        """Relative luminance of the page background (None when not resolvable)."""
+        for key in ("background", "bg_color", "page_background", "canvas"):
+            val = self.preset.get(key)
+            if isinstance(val, str) and val.strip():
+                lum = _perceived_luma(val)
+                if lum is not None:
+                    return lum
+        return None
+
+    def _bar_colors(self) -> tuple[str, str]:
+        """High-contrast activation bar (fill, stroke) tuned to the page background."""
+        lum = self._bg_luminance()
+        if lum is not None and lum > 0.5:
+            return "#E2E8F0", "#64748B"
+        slate_cfg = (self.preset.get("roles") or {}).get("slate")
+        slate_fill = str(slate_cfg.get("fill") or "#2B2544") if isinstance(slate_cfg, dict) else "#2B2544"
+        edges_cfg = self.preset.get("edges") or {}
+        dash_cfg = edges_cfg.get("dash") if isinstance(edges_cfg.get("dash"), dict) else {}
+        dash_stroke = str(dash_cfg.get("stroke") or "").strip()
+        if not dash_stroke or dash_stroke.upper() == "#CBD5E1":
+            dash_stroke = "#ACA3CE"
+        return slate_fill, dash_stroke
 
     def _compute_horizontal_layout(self) -> tuple[list[float], list[float], float]:
         """Compute actor box widths, lifeline center X coordinates, and total page width."""
@@ -285,17 +340,20 @@ class SequenceDiagram:
                 nw, _nh = self._note_size(item)
                 idx = self._actor_index[item.actor]
                 if item.side == "right":
-                    needed = _BAR_HALF + 16.0 + nw + 18.0
+                    needed = _BAR_HALF + 16.0 + (nw + 10.0) + 18.0
                     if idx < n - 1:
                         gaps[idx] = max(gaps[idx], float(_snap(needed + _BAR_HALF + 14.0, 10)))
                     else:
                         right_extra = max(right_extra, needed - actor_ws[idx] / 2.0)
                 else:
-                    needed = _BAR_HALF + 16.0 + nw + 18.0
+                    needed = _BAR_HALF + 16.0 + (nw + 10.0) + 18.0
                     if idx > 0:
                         gaps[idx - 1] = max(gaps[idx - 1], float(_snap(needed + _BAR_HALF + 14.0, 10)))
                     else:
                         left_pad = max(left_pad, float(_snap(needed - actor_ws[0] / 2.0 + self.margin_x, 10)))
+
+        if gaps and max(gaps) <= min(gaps) * 1.45:
+            gaps = [max(gaps)] * len(gaps)
 
         cx: list[float] = []
         cur_x = left_pad + actor_ws[0] / 2.0
@@ -412,9 +470,8 @@ class SequenceDiagram:
 
             # Render activation bars on nodes layer so vertical dashed lifelines stay cleanly
             # behind each bar (validate_drawio skips empty narrow activation bars in EDGE_THROUGH_NODE).
-            zone_cfg = (self.preset.get("roles") or {}).get("zone", {})
-            bar_fill = self.preset.get("legend_fill", zone_cfg.get("fill", "#F1F5F9"))
-            bar_stroke = zone_cfg.get("stroke", "#64748B")
+            # High-contrast bars: light background -> slate-on-light; dark background -> deep fill.
+            bar_fill, bar_stroke = self._bar_colors()
             for act_key, y0, y1 in bar_intervals:
                 idx = self._actor_index[act_key]
                 bh = max(16.0, y1 - y0)
@@ -546,22 +603,24 @@ class SequenceDiagram:
     def _render_note(self, page: DiagramPage, step: _NoteStep, y: float, cx: Sequence[float]) -> None:
         idx = self._actor_index[step.actor]
         nw, nh = self._note_size(step)
-        nx = (cx[idx] + _BAR_HALF + 12.0) if step.side == "right" else (cx[idx] - _BAR_HALF - 12.0 - nw)
+        nx = (cx[idx] + _BAR_HALF + 12.0) if step.side == "right" else (cx[idx] - _BAR_HALF - 12.0 - (nw + 10.0))
         ny = y - 10.0
         roles = self.preset.get("roles") or {}
         note_role = next((r for r in ("note", "amber", "slate", "muted", "card") if r in roles), None)
+        # Classic UML dog-ear note shape; +10px right width keeps text off the folded corner.
         page.box(
             nx,
             ny,
-            nw,
+            nw + 10.0,
             nh,
             step.lines,
             role=note_role or "note",
             font_size=11,
             align="left",
-            padding=7,
+            padding=8,
             radius=6,
             stroke_width=1.2,
+            extra="shape=note;size=12;whiteSpace=wrap;backgroundOutline=1;",
         )
 
     def _render_frame(
@@ -583,10 +642,17 @@ class SequenceDiagram:
         fw = fx1 - fx0
         frame_top = start_y - 16.0
 
+        # High-contrast frame/divider stroke: resolve from edges.dash.stroke, never faint #CBD5E1.
+        frame_stroke = self._edge_dash_stroke()
         zone_cfg = (self.preset.get("roles") or {}).get("zone", {})
-        frame_stroke = zone_cfg.get("stroke", "#94A3B8")
         badge_fill = self.preset.get("legend_fill", zone_cfg.get("fill", "#F8FAFC"))
         badge_color = zone_cfg.get("font", self.preset.get("text_color", "#1E293B"))
+
+        # UML 2.5 alt/par activation lifecycle: mutually exclusive branches must each own a
+        # clean activation segment instead of leaking one branch's bar into the next.
+        lifecycle = frame.kind.lower() in ("alt", "par") and len(frame.sections) >= 2
+        entry_active = set(active_set) if lifecycle else set()
+        section_ends: list[set[str]] = []
 
         cur_y = start_y + 38.0
         dividers: list[tuple[float, str]] = []
@@ -594,13 +660,44 @@ class SequenceDiagram:
             if s_idx > 0:
                 div_y = cur_y - 16.0
                 dividers.append((div_y, cond))
+                if lifecycle:
+                    # Close any bars currently open at the divider...
+                    for a in sorted(active_set):
+                        y0 = bar_starts.pop(a, div_y - 40.0)
+                        bar_intervals.append((a, y0, max(y0 + 16.0, div_y - 6.0)))
+                    # ...then restore entry-active actors that actually participate in this branch
+                    # (via a message) so a silent/timed-out actor never gets an orphan floating bar.
+                    branch_actors = {
+                        a for it in self._walk_items(body) if isinstance(it, _MessageStep) for a in (it.src, it.dst)
+                    }
+                    active_set.clear()
+                    for a in entry_active:
+                        if a in branch_actors:
+                            active_set.add(a)
+                            bar_starts[a] = div_y + 18.0
                 cur_y += 40.0
             cur_y = self._render_items(
                 page, body, cur_y, lifeline_top, cx, actor_ws, active_set, bar_starts, bar_intervals, depth=depth + 1
             )
+            if lifecycle:
+                section_ends.append(set(active_set))
 
         frame_bottom = cur_y - 8.0
         fh = max(48.0, frame_bottom - frame_top)
+
+        if lifecycle and section_ends:
+            # Close any bars left open only in the final branch at frame_bottom - 6;
+            # an actor remains active after the frame only if every branch kept it active.
+            post_active = set(section_ends[0])
+            for s_end in section_ends[1:]:
+                post_active &= s_end
+            for a in sorted(active_set - post_active):
+                y0 = bar_starts.pop(a, frame_bottom - 40.0)
+                bar_intervals.append((a, y0, max(y0 + 16.0, frame_bottom - 6.0)))
+            active_set.clear()
+            active_set.update(post_active)
+            for a in sorted(post_active):
+                bar_starts[a] = frame_bottom
 
         # Dashed combined-fragment frame on bg layer (container=1 so never triggers overlap).
         page._append_vertex(
@@ -633,7 +730,8 @@ class SequenceDiagram:
             extra=f"strokeColor={frame_stroke};strokeWidth=1;rounded=1;arcSize=4;spacingLeft=6;",
         )
 
-        # Horizontal dashed else dividers (recognized as is_divider by validate_drawio.py).
+        # Horizontal dashed else dividers (recognized as is_divider by validate_drawio.py)
+        # with clean framed guard badges that never punch a hole in the lifelines.
         for div_y, cond in dividers:
             page.edge(
                 points=[(fx0 + 2.0, div_y), (fx1 - 2.0, div_y)],
@@ -644,20 +742,20 @@ class SequenceDiagram:
                 stroke_width=1.2,
                 stroke=frame_stroke,
             )
-            else_txt = f"else  {cond}".strip()
-            ew = min(fw - 20.0, max(64.0, measure_text(else_txt, 11, self.font, italic=True) + 18.0))
+            else_txt = f"[{cond.strip('[]')}]" if cond else "[else]"
+            ew = min(fw - 20.0, max(64.0, measure_text(else_txt, 11, self.font) + 18.0))
             page.text(
-                fx0 + 10.0,
+                fx0 + 8.0,
                 div_y + 4.0,
                 ew,
                 18.0,
                 else_txt,
                 font_size=11,
                 color=badge_color,
-                italic=True,
                 align="left",
-                bg=page.edge_label_bg,
+                bg=badge_fill,
                 layer="labels",
+                extra=f"strokeColor={frame_stroke};strokeWidth=1;rounded=1;arcSize=4;spacingLeft=6;",
             )
 
         return frame_bottom + 24.0

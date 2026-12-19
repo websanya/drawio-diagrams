@@ -88,15 +88,16 @@ PRESETS: dict[str, dict] = {
         "eyebrow_color": "#64748B",
         "grid": True,
         "grid_size": 10,
+        "legend_stroke": "#7C8EA3",
         "roles": {
-            "blue": {"fill": "#EFF6FF", "stroke": "#93B4ED", "accent": "#1D4ED8", "font": "#12213A"},
-            "teal": {"fill": "#ECFDF5", "stroke": "#82C7B4", "accent": "#0F766E", "font": "#12213A"},
-            "purple": {"fill": "#F5F3FF", "stroke": "#BAA5EC", "accent": "#6D28D9", "font": "#12213A"},
-            "amber": {"fill": "#FFFBEB", "stroke": "#E9C879", "accent": "#A16207", "font": "#12213A"},
-            "slate": {"fill": "#F1F5F9", "stroke": "#CBD5E1", "accent": "#334155", "font": "#12213A"},
+            "blue": {"fill": "#EFF6FF", "stroke": "#4F83DB", "accent": "#1D4ED8", "font": "#12213A"},
+            "teal": {"fill": "#ECFDF5", "stroke": "#2E937C", "accent": "#0F766E", "font": "#12213A"},
+            "purple": {"fill": "#F5F3FF", "stroke": "#8A6EE0", "accent": "#6D28D9", "font": "#12213A"},
+            "amber": {"fill": "#FFFBEB", "stroke": "#B97A12", "accent": "#854D0E", "font": "#12213A"},
+            "slate": {"fill": "#F1F5F9", "stroke": "#7C8EA3", "accent": "#334155", "font": "#12213A"},
             "zone": {
                 "fill": "#F8FAFC",
-                "stroke": "#CBD5E1",
+                "stroke": "#7C8EA3",
                 "accent": "#334155",
                 "font": "#334155",
                 "dashed": True,
@@ -107,7 +108,7 @@ PRESETS: dict[str, dict] = {
             "blue": {"stroke": "#2563EB", "font": "#1D4ED8"},
             "teal": {"stroke": "#0F766E", "font": "#0F766E"},
             "purple": {"stroke": "#7C3AED", "font": "#6D28D9"},
-            "amber": {"stroke": "#B45309", "font": "#A16207"},
+            "amber": {"stroke": "#B45309", "font": "#854D0E"},
             "dash": {"stroke": "#64748B", "font": "#475569", "dashed": True},
         },
     },
@@ -201,8 +202,9 @@ PRESETS: dict[str, dict] = {
         "eyebrow_color": "#4F6272",
         "grid": False,
         "grid_size": 10,
+        "legend_stroke": "#7C8EA3",
         "roles": {
-            "user": {"fill": "#91B601", "stroke": "#6E8A00", "font": "#1A1A1A", "font_size": 13},
+            "user": {"fill": "#91B601", "stroke": "#5F7A00", "font": "#1A1A1A", "font_size": 13},
             "core": {"fill": "#1F4E78", "stroke": "#16395A", "font": "#FFFFFF", "font_size": 14, "bold": True},
             "comp": {"fill": "#2F5F8C", "stroke": "#1F4E78", "font": "#FFFFFF", "font_size": 13},
             "db": {
@@ -212,7 +214,7 @@ PRESETS: dict[str, dict] = {
                 "font_size": 13,
                 "shape": "cylinder",
             },
-            "ext": {"fill": "#F2F2F2", "stroke": "#7F7F7F", "font": "#262626", "font_size": 13},
+            "ext": {"fill": "#F2F2F2", "stroke": "#767676", "font": "#262626", "font_size": 13},
             "highlight": {"fill": "#D9E7F3", "stroke": "#1F4E78", "font": "#1F4E78", "font_size": 13},
             "note": {
                 "fill": "#FFFFFF",
@@ -223,21 +225,21 @@ PRESETS: dict[str, dict] = {
             },
             "zone": {
                 "fill": "#F7F9FB",
-                "stroke": "#8EA9C1",
+                "stroke": "#567594",
                 "font": "#1F4E78",
                 "font_size": 14,
                 "dashed": True,
             },
             "zone-green": {
                 "fill": "#F6FAEC",
-                "stroke": "#91B601",
+                "stroke": "#5F7A00",
                 "font": "#4D6100",
                 "font_size": 14,
                 "dashed": True,
             },
             "zone-grey": {
                 "fill": "#FAFAFA",
-                "stroke": "#A6A6A6",
+                "stroke": "#767676",
                 "font": "#404040",
                 "font_size": 14,
                 "dashed": True,
@@ -246,7 +248,7 @@ PRESETS: dict[str, dict] = {
         "edges": {
             "flow": {"stroke": "#4F6272", "font": "#404040"},
             "dash": {"stroke": "#4F6272", "font": "#404040", "dashed": True},
-            "accent": {"stroke": "#6E8A00", "font": "#4D6100"},
+            "accent": {"stroke": "#5F7A00", "font": "#4D6100"},
         },
     },
     "slide-clean": {
@@ -257,14 +259,15 @@ PRESETS: dict[str, dict] = {
         "eyebrow_color": "#64748B",
         "grid": True,
         "grid_size": 4,
+        "legend_stroke": "#767676",
         "roles": {
-            "accent": {"fill": "#F3F9EA", "stroke": "#78BE21", "font": "#111111", "font_size": 24},
-            "card": {"fill": "#FFFFFF", "stroke": "#CFCFCF", "font": "#111111", "font_size": 24},
-            "muted": {"fill": "#FAFAFA", "stroke": "#CFCFCF", "font": "#111111", "font_size": 24},
+            "accent": {"fill": "#EEF8E2", "stroke": "#4F8A12", "font": "#111111", "font_size": 24},
+            "card": {"fill": "#FFFFFF", "stroke": "#767676", "font": "#111111", "font_size": 24},
+            "muted": {"fill": "#FAFAFA", "stroke": "#767676", "font": "#111111", "font_size": 24},
             "plain": {"fill": "none", "stroke": "none", "font": "#111111", "font_size": 24},
             "zone": {
                 "fill": "#FAFAFA",
-                "stroke": "#CFCFCF",
+                "stroke": "#767676",
                 "font": "#444444",
                 "font_size": 20,
                 "dashed": True,
@@ -272,8 +275,8 @@ PRESETS: dict[str, dict] = {
         },
         "edges": {
             "flow": {"stroke": "#444444", "font": "#444444"},
-            "accent": {"stroke": "#78BE21", "font": "#111111"},
-            "dash": {"stroke": "#78BE21", "font": "#444444", "dashed": True},
+            "accent": {"stroke": "#4F8A12", "font": "#111111"},
+            "dash": {"stroke": "#4F8A12", "font": "#444444", "dashed": True},
         },
     },
 }
@@ -621,6 +624,7 @@ class DiagramPage:
         self._node_cells: list[ET.Element] = []
         self._label_cells: list[ET.Element] = []
         self.rects: dict[str, Rect] = {}
+        self._zone_fills: list[tuple[Rect, str]] = []
 
         if explicit_bg_rect is None:
             raw = self.preset.get("explicit_bg_rect", False)
@@ -852,8 +856,8 @@ class DiagramPage:
         )
         style = (
             f"rounded=1;arcSize={radius};absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;"
-            f"fontFamily={self.font};fillColor={fill};strokeColor={stroke};strokeWidth={_fmt_num(stroke_width)};"
-            f"align=left;verticalAlign=middle;spacing={padding};shadow=0;{extra}"
+            f"fontFamily={self.font};fontColor={font_color};fillColor={fill};strokeColor={stroke};"
+            f"strokeWidth={_fmt_num(stroke_width)};align=left;verticalAlign=middle;spacing={padding};shadow=0;{extra}"
         )
         return self._append_vertex(value, x, y, w, h, style, layer="nodes")
 
@@ -977,6 +981,8 @@ class DiagramPage:
             f"shadow=0;"
         )
         zid = self._append_vertex("", x, y, w, h, style, layer="bg")
+        if fill not in ("none", ""):
+            self._zone_fills.append((Rect(x, y, w, h), fill))
 
         if title:
             title_w = measure_text(title, eff_fs, self.font, bold=True)
@@ -1037,6 +1043,18 @@ class DiagramPage:
         )
         return self._append_vertex(value, x, y, w, h, style, layer=layer, record_rect=False)
 
+    def _bg_at(self, x: float, y: float) -> str:
+        """Return the fill color of the innermost tinted zone containing (x, y), else edge_label_bg."""
+        best_area: float | None = None
+        best_fill: str | None = None
+        for zrect, zfill in self._zone_fills:
+            if zrect.left <= x <= zrect.right and zrect.top <= y <= zrect.bottom:
+                area = zrect.w * zrect.h
+                if best_area is None or area < best_area:
+                    best_area = area
+                    best_fill = zfill
+        return best_fill if best_fill is not None else self.edge_label_bg
+
     def edge_label(
         self,
         lines: str | Sequence[str],
@@ -1058,9 +1076,6 @@ class DiagramPage:
         if not norm:
             raise ValueError("edge_label requires non-empty text.")
         eff_color = color if color is not None else self.preset.get("muted_color", "#404040")
-        eff_bg = self.edge_label_bg if bg is _UNSET else bg
-        if eff_bg is not None and not isinstance(eff_bg, str):
-            raise TypeError(f"edge_label bg must be str or None, got {type(bg).__name__}")
         eff_pad_y = max(0, int(pad_y))
         eff_pad_x = max(0, int(pad_x))
         lh = round(font_size * 1.28)
@@ -1073,6 +1088,12 @@ class DiagramPage:
         else:
             y = y_line - h / 2.0
         lx = (cx - w / 2.0) if x is None else x
+        if bg is _UNSET:
+            eff_bg: str | None = self._bg_at(lx + w / 2.0, y + h / 2.0)
+        else:
+            if bg is not None and not isinstance(bg, str):
+                raise TypeError(f"edge_label bg must be str or None, got {type(bg).__name__}")
+            eff_bg = bg
         return self.text(
             lx,
             y,
@@ -1122,7 +1143,27 @@ class DiagramPage:
         eff_stroke = stroke or cfg.get("stroke", "#4F6272")
         eff_font = font_color or cfg.get("font", "#404040")
         eff_dashed = cfg.get("dashed", False) if dashed is None else dashed
-        eff_label_bg = self.edge_label_bg if label_bg is None else ("none" if label_bg == "" else label_bg)
+        if label_bg is not None:
+            eff_label_bg = "none" if label_bg == "" else label_bg
+        elif self._zone_fills:
+            sample_pt: tuple[float, float] | None = None
+            if points:
+                p_mid = points[len(points) // 2]
+                if len(points) >= 2:
+                    p_prev = points[len(points) // 2 - 1]
+                    sample_pt = ((p_prev[0] + p_mid[0]) / 2.0, (p_prev[1] + p_mid[1]) / 2.0)
+                else:
+                    sample_pt = p_mid
+            elif source in self.rects and target in self.rects:
+                sr, tr = self.rects[source], self.rects[target]
+                sx = sr.left + exit_port[0] * sr.w if exit_port is not None else sr.cx
+                sy = sr.top + exit_port[1] * sr.h if exit_port is not None else sr.cy
+                tx = tr.left + entry_port[0] * tr.w if entry_port is not None else tr.cx
+                ty = tr.top + entry_port[1] * tr.h if entry_port is not None else tr.cy
+                sample_pt = ((sx + tx) / 2.0, (sy + ty) / 2.0)
+            eff_label_bg = self._bg_at(*sample_pt) if sample_pt is not None else self.edge_label_bg
+        else:
+            eff_label_bg = self.edge_label_bg
 
         parts = [
             "edgeStyle=orthogonalEdgeStyle",
@@ -1376,7 +1417,7 @@ class DiagramPage:
         # Placed on bg_frame (above zones, below edges) with container=1 so zones never cover it
         # and legend sample edges render cleanly on top of the legend box.
         legend_fill = self.preset.get("legend_fill", "#FFFFFF")
-        legend_stroke = self.preset.get("legend_stroke", "#CBD5E1")
+        legend_stroke = self.preset.get("legend_stroke", "#7C8EA3")
         legend_title_color = self.preset.get("legend_title_color", "#1E293B")
         legend_text_color = self.preset.get("legend_text_color", "#334155")
         legend_footnote_color = self.preset.get("legend_footnote_color", "#64748B")

@@ -245,7 +245,7 @@ class DrawioKitTests(unittest.TestCase):
         self.assertIn("fillColor=#FFFFFF;", label_style)
         frame = by_id[legend_id].get("style", "")
         self.assertIn("fillColor=#FFFFFF", frame)
-        self.assertIn("strokeColor=#CBD5E1", frame)
+        self.assertIn("strokeColor=#7C8EA3", frame)
         all_styles = " ".join(c.get("style") or "" for c in by_id.values())
         self.assertIn("fontColor=#1E293B", all_styles)
         self.assertIn("fontColor=#334155", all_styles)
@@ -299,7 +299,7 @@ class DrawioKitTests(unittest.TestCase):
             )
             merged = drawio_kit.load_presets(override, include_user_config=False)
             self.assertEqual(merged["pastel-technical"]["roles"]["blue"]["fill"], "#E0F2FE")
-            self.assertEqual(merged["pastel-technical"]["roles"]["blue"]["stroke"], "#93B4ED")
+            self.assertEqual(merged["pastel-technical"]["roles"]["blue"]["stroke"], "#4F83DB")
             self.assertIn("teal", merged["pastel-technical"]["roles"])
             self.assertIn("amber", merged["pastel-technical"]["roles"])
 
@@ -650,6 +650,49 @@ class DrawioKitTests(unittest.TestCase):
             p_cor.corridor_route(n1, n2)
         with self.assertRaises(ValueError):
             p_cor.corridor_route(n1, n2, corridor_x=200, corridor_y=150)
+
+    def test_card_explicit_font_color_and_zone_aware_edge_label_bg(self) -> None:
+        # Dark cards must emit explicit light fontColor in style (no #000000 fallback).
+        dark = drawio_kit.DiagramPage(
+            "DarkCards", preset="editorial-dark", width=700, height=300, include_user_config=False
+        )
+        cid = dark.card(40, 40, 300, 100, "Service", "Body text", role="blue")
+        by_id = {c.get("id"): c for c in dark.to_element().findall("mxGraphModel/root/mxCell")}
+        self.assertIn("fontColor=#F6F1E6;", by_id[cid].get("style", ""))
+
+        # Edges and edge_labels inside a tinted zone inherit the zone's fillColor as backdrop.
+        light = drawio_kit.DiagramPage(
+            "ZoneBg", preset="editorial-light", width=700, height=340, include_user_config=False
+        )
+        light.zone(40, 40, 620, 260, "Boundary", role="zone")
+        n1 = light.card(70, 100, 180, 90, "A", "Left", role="blue")
+        n2 = light.card(430, 100, 180, 90, "B", "Right", role="teal")
+        eid = light.edge(n1, n2, label="inside", exit_port=(1, 0.5), entry_port=(0, 0.5))
+        lid = light.edge_label("note", 340, 220)
+        by_id_l = {c.get("id"): c for c in light.to_element().findall("mxGraphModel/root/mxCell")}
+        self.assertIn("labelBackgroundColor=#F2ECE0;", by_id_l[eid].get("style", ""))
+        self.assertIn("fillColor=#F2ECE0;", by_id_l[lid].get("style", ""))
+
+    def test_all_builtin_presets_meet_wcag_1411_non_text_contrast(self) -> None:
+        presets = drawio_kit.load_presets(include_user_config=False)
+        for name, cfg in presets.items():
+            bg = cfg.get("background", "#FFFFFF")
+            for role, spec in (cfg.get("roles") or {}).items():
+                stroke = spec.get("stroke", "none")
+                if stroke and stroke != "none":
+                    self.assertGreaterEqual(
+                        _contrast_ratio(stroke, bg),
+                        3.0,
+                        f"{name}.roles.{role}.stroke={stroke} vs bg={bg} < 3.0:1",
+                    )
+            for kind, spec in (cfg.get("edges") or {}).items():
+                stroke = spec.get("stroke", "none")
+                if stroke and stroke != "none":
+                    self.assertGreaterEqual(
+                        _contrast_ratio(stroke, bg),
+                        3.0,
+                        f"{name}.edges.{kind}.stroke={stroke} vs bg={bg} < 3.0:1",
+                    )
 
 
 if __name__ == "__main__":

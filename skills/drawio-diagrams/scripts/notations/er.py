@@ -38,6 +38,18 @@ CARDINALITY_ARROWS: dict[str, str] = {
 }
 
 _ER_ROLE_ORDER = ("blue", "teal", "purple", "amber", "slate", "highlight", "note", "card", "ext")
+_LEGEND_KEY_ROWS: tuple[tuple[str, str], ...] = (
+    ("PK", "Primary key"),
+    ("FK", "Foreign key"),
+    ("UQ", "Unique key"),
+    ("?", "Nullable column"),
+)
+_LEGEND_SYMBOL_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("||", "one (1)", "1"),
+    ("o|", "zero or one (0..1)", "0..1"),
+    ("o<", "zero or many (0..*)", "0..*"),
+)
+_LEGEND_W = 230.0
 
 
 @dataclass(frozen=True)
@@ -63,6 +75,8 @@ def _badge(col: ERColumn) -> str:
         return "PK/FK"
     if col.pk:
         return "PK"
+    if col.fk and col.unique:
+        return "FK/UQ"
     if col.fk:
         return "FK"
     if col.unique:
@@ -108,13 +122,31 @@ class ERDiagram:
         self.tables: dict[str, str] = {}
 
     def size_table(self, table: ERTable) -> tuple[int, int]:
-        """Compute grid-snapped (w, h) for a table entity using font metrics."""
+        """Compute grid-snapped (w, h) for a table entity matching the HTML column layout."""
+        font = self.page.font or "Arial"
         head = f"{table.schema}.{table.name}" if table.schema else table.name
-        widest = measure_text(head, font_size=14, font_family=self.page.font, bold=True)
-        for col in table.columns:
-            widest = max(widest, measure_text(_row_text(col), font_size=12, font_family=self.page.font))
-        w = max(210, math.ceil((widest + 44) / 10) * 10)
-        h = max(60, math.ceil((38 + len(table.columns) * 21 + 18) / 10) * 10)
+        widest = measure_text(head, font_size=14, font_family=font, bold=True)
+        badge_w = max(
+            (
+                measure_text(_badge(col), font_size=12, font_family=font, bold=True)
+                for col in table.columns
+                if _badge(col)
+            ),
+            default=0.0,
+        )
+        name_w = max((measure_text(col.name, font_size=12, font_family=font) for col in table.columns), default=0.0)
+        type_w = max(
+            (
+                measure_text(f"{col.col_type}{' ?' if col.nullable else ''}", font_size=12, font_family=font)
+                for col in table.columns
+            ),
+            default=0.0,
+        )
+        # 3 aligned columns: badge (pad-right 10) + name (pad-right 10) + right-aligned type.
+        content_w = 8.0 + badge_w + 10.0 + name_w + 12.0 + type_w + 8.0
+        w = max(210, math.ceil(max(content_w, widest + 16.0) / 10) * 10)
+        # Header band (~30px incl. accent border) + one 20px row per column + padding.
+        h = max(60, math.ceil((30 + len(table.columns) * 20 + 16) / 10) * 10)
         return int(w), int(h)
 
     def table(
@@ -150,14 +182,30 @@ class ERDiagram:
             f'<div style="border-bottom:2px solid {accent};padding-bottom:5px;'
             f'margin-bottom:5px;font-weight:bold;font-size:14px;color:{accent};">{esc(head)}</div>'
         ]
+
+        # Clean borderless 3-column HTML table so types stay in one aligned column
+        # (no staircase) and badges get a fixed min-width via padding-right.
+        row_html: list[str] = []
         for col in table.columns:
             badge = _badge(col)
-            bits = [f'<font color="{accent}"><b>{esc(badge)}</b></font>&nbsp;&nbsp;' if badge else ""]
-            bits.append(f"{esc(col.name)}&nbsp;&nbsp;&nbsp;")
-            bits.append(f'<font color="{muted}">{esc(col.col_type)}</font>')
-            if col.nullable:
-                bits.append(f'&nbsp;&nbsp;<font color="{muted}">?</font>')
-            parts.append('<div style="padding:1px 0;">' + "".join(bits) + "</div>")
+            badge_cell = (
+                f'<td style="padding:1px 10px 1px 0;white-space:nowrap;vertical-align:top;">'
+                f'<font color="{accent}"><b>{esc(badge)}</b></font></td>'
+                if badge
+                else '<td style="padding:1px 10px 1px 0;"></td>'
+            )
+            name_cell = (
+                f'<td style="padding:1px 10px 1px 0;white-space:nowrap;color:{font_color};">{esc(col.name)}</td>'
+            )
+            type_suffix = " ?" if col.nullable else ""
+            type_cell = (
+                f'<td style="padding:1px 0;text-align:right;white-space:nowrap;">'
+                f'<font color="{muted}">{esc(col.col_type)}{type_suffix}</font></td>'
+            )
+            row_html.append(f"<tr>{badge_cell}{name_cell}{type_cell}</tr>")
+        parts.append(
+            '<table style="width:100%;border-collapse:collapse;font-size:12px;">' + "".join(row_html) + "</table>"
+        )
 
         style = (
             "rounded=1;arcSize=8;absoluteArcSize=1;html=1;whiteSpace=wrap;overflow=hidden;"
@@ -185,10 +233,19 @@ class ERDiagram:
         entry_port: tuple[float, float] | None = None,
         kind: str = "flow",
         dashed: bool = False,
+        identifying: bool = False,
+        label_padding: tuple[int, int] = (2, 5),
     ) -> str:
-        """Add an orthogonal Crow's Foot relationship edge between two tables."""
+        """Add an orthogonal Crow's Foot relationship edge between two tables.
+
+        ``identifying=True`` forces a solid (identifying-relationship) line; the
+        default ``dashed=False`` keeps backward compatibility for plain relations.
+        ``label_padding=(2, 5)`` keeps labels like "customer_id" clear of the
+        ERzeroToMany crow-foot rings.
+        """
         src = self._resolve(source_table)
         tgt = self._resolve(target_table)
+        eff_dashed = False if identifying else dashed
         return self.page.edge(
             src,
             tgt,
@@ -197,11 +254,107 @@ class ERDiagram:
             kind=kind,
             start=self._arrow(start),
             end=self._arrow(end),
-            dashed=dashed,
+            dashed=eff_dashed,
             exit_port=exit_port,
             entry_port=entry_port,
+            label_padding=label_padding,
             extra="startSize=10;endSize=10;",
         )
+
+    def legend(self, x: float, y: float, w: float = _LEGEND_W, *, title: str = "ER Legend") -> str:
+        """Draw a neat legend box: PK/FK/UQ/"?" keys plus Crow's Foot symbol meanings."""
+        preset = self.page.preset
+        roles = preset.get("roles") or {}
+        zone_cfg = roles.get("zone") if isinstance(roles.get("zone"), dict) else {}
+        blue_cfg = roles.get("blue") if isinstance(roles.get("blue"), dict) else {}
+        frame_fill = str(preset.get("legend_fill") or zone_cfg.get("fill") or "#F8FAFC")
+        frame_stroke = str(preset.get("legend_stroke") or zone_cfg.get("stroke") or "#64748B")
+        text_color = str(preset.get("text_color") or "#12213A")
+        muted = str(preset.get("muted_color") or "#5C6B82")
+        accent = str(blue_cfg.get("accent") or blue_cfg.get("stroke") or "#3B6FD4")
+
+        key_row_h = 18.0
+        sym_row_h = 20.0
+        frame_h = (
+            12.0 + 20.0 + 6.0 + len(_LEGEND_KEY_ROWS) * key_row_h + 8.0 + len(_LEGEND_SYMBOL_ROWS) * sym_row_h + 12.0
+        )
+
+        frame_cid = self.page._append_vertex(
+            "",
+            x,
+            y,
+            w,
+            frame_h,
+            f"rounded=1;arcSize=8;absoluteArcSize=1;container=1;html=1;fillColor={frame_fill};"
+            f"strokeColor={frame_stroke};strokeWidth=1.2;shadow=0;",
+            layer="bg_frame",
+            record_rect=False,
+        )
+
+        self.page.text(
+            x + 12.0,
+            y + 8.0,
+            w - 24.0,
+            18.0,
+            title,
+            font_size=12,
+            color=text_color,
+            bold=True,
+            align="left",
+            layer="labels",
+        )
+
+        ry = y + 38.0
+        for badge, desc in _LEGEND_KEY_ROWS:
+            self.page.text(
+                x + 12.0,
+                ry,
+                44.0,
+                key_row_h,
+                badge,
+                font_size=11,
+                color=accent,
+                bold=True,
+                align="left",
+                layer="labels",
+            )
+            self.page.text(
+                x + 58.0,
+                ry,
+                w - 70.0,
+                key_row_h,
+                desc,
+                font_size=11,
+                color=muted,
+                align="left",
+                layer="labels",
+            )
+            ry += key_row_h
+
+        ry += 8.0
+        for glyph, desc, cardinality in _LEGEND_SYMBOL_ROWS:
+            line_y = ry + 8.0
+            self.page.edge(
+                points=[(x + 12.0, line_y), (x + 44.0, line_y)],
+                start="none",
+                end=self._arrow(cardinality),
+                extra="startSize=10;endSize=10;",
+                label_padding=(2, 5),
+            )
+            self.page.text(
+                x + 58.0,
+                ry,
+                w - 70.0,
+                sym_row_h,
+                f"{glyph} = {desc}",
+                font_size=11,
+                color=muted,
+                align="left",
+                layer="labels",
+            )
+            ry += sym_row_h
+
+        return frame_cid
 
     def _resolve(self, name_or_id: str) -> str:
         if name_or_id in self.tables:
@@ -227,11 +380,12 @@ class ERDiagram:
         preset: str = "pastel-technical",
         subtitle: str = "",
         cols: int = 3,
-        gap_x: int = 120,
+        gap_x: int = 140,
         gap_y: int = 90,
         id_seed: str | None = None,
         presets_override: Path | None = None,
         include_user_config: bool = True,
+        include_legend: bool = False,
     ) -> DiagramBook:
         """Lay out ER tables on a grid and route Crow's Foot relations through clean corridors."""
         if not tables:
@@ -286,6 +440,23 @@ class ERDiagram:
         width = float(math.ceil((xs[-1] + col_w[-1] + right_margin) / 10) * 10)
         height = float(math.ceil((ys[-1] + row_h[-1] + bottom_margin) / 10) * 10)
 
+        # Legend placement: prefer an empty bottom grid slot; add a compact row below
+        # the grid when the grid is full.
+        legend_xy: tuple[float, float] | None = None
+        legend_h = 12.0 + 20.0 + 6.0 + len(_LEGEND_KEY_ROWS) * 18.0 + 8.0 + len(_LEGEND_SYMBOL_ROWS) * 20.0 + 12.0
+        legend_w = _LEGEND_W
+        if include_legend:
+            if len(tables) < rows * cols:
+                slot = len(tables)
+                lr, lc = divmod(slot, cols)
+                legend_w = max(_LEGEND_W, float(col_w[lc]))
+                lx = min(xs[lc], max(float(margin_x), width - legend_w - 20.0))
+                legend_xy = (lx, ys[lr])
+                height = max(height, float(math.ceil((legend_xy[1] + legend_h + 30.0) / 10) * 10))
+            else:
+                legend_xy = (float(xs[0]), ys[-1] + row_h[-1] + 28.0)
+                height = float(math.ceil((legend_xy[1] + legend_h + 30.0) / 10) * 10)
+
         d = cls(title, preset=preset, width=width, height=height, id_seed=id_seed, **kw)
         d.page.header(title, subtitle=subtitle, x=margin_x, y=18, w=width - margin_x - right_margin)
 
@@ -315,6 +486,10 @@ class ERDiagram:
             gap_x=gap_x,
             gap_y=gap_y,
         )
+
+        if legend_xy is not None:
+            d.legend(legend_xy[0], legend_xy[1], _LEGEND_W)
+
         book = DiagramBook()
         book.add_page(d.page)
         return book
@@ -456,6 +631,7 @@ class ERDiagram:
             src_id, tgt_id = d.tables[src], d.tables[tgt]
             start, end = d._arrow(s_card), d._arrow(e_card)
             extra = "startSize=10;endSize=10;"
+            label_padding = (2, 5)
 
             if kind == "self-loop":
                 assert isinstance(meta, int)
@@ -473,6 +649,7 @@ class ERDiagram:
                     dashed=False,
                     exit_port=(1.0, 0.35),
                     entry_port=(1.0, 0.72),
+                    label_padding=label_padding,
                     extra=extra,
                 )
             elif kind == "adj-h":
@@ -493,6 +670,7 @@ class ERDiagram:
                     dashed=False,
                     exit_port=ex,
                     entry_port=en,
+                    label_padding=label_padding,
                     extra=extra,
                 )
             elif kind == "adj-v":
@@ -513,6 +691,7 @@ class ERDiagram:
                     dashed=False,
                     exit_port=ex,
                     entry_port=en,
+                    label_padding=label_padding,
                     extra=extra,
                 )
             elif kind == "col-gap":
@@ -534,6 +713,7 @@ class ERDiagram:
                     start=start,
                     end=end,
                     dashed=False,
+                    label_padding=label_padding,
                     extra=extra,
                 )
             elif kind == "outer-right":
@@ -587,6 +767,7 @@ class ERDiagram:
                     dashed=False,
                     exit_port=ex,
                     entry_port=en,
+                    label_padding=label_padding,
                     extra=extra,
                 )
             elif kind == "outer-bottom":
@@ -620,6 +801,7 @@ class ERDiagram:
                     dashed=False,
                     exit_port=ex,
                     entry_port=en,
+                    label_padding=label_padding,
                     extra=extra,
                 )
             else:
@@ -657,5 +839,6 @@ class ERDiagram:
                     start=start,
                     end=end,
                     dashed=False,
+                    label_padding=label_padding,
                     extra=extra,
                 )

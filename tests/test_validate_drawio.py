@@ -401,6 +401,61 @@ class ValidateDrawioTests(unittest.TestCase):
         # Vertical dashed arrowless edge between attached nodes must NOT be treated as a lifeline.
         self.assertIn("AbCdEfGhIjKlMnOpQr88-13", c4_cells)
 
+    def test_detects_dark_fallback_font_color_and_low_nontext_contrast(self) -> None:
+        path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr99" name="ContrastCheck">
+                <mxGraphModel page="1" pageWidth="600" pageHeight="300" background="#FFFFFF">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr99-3" value="faint" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr99-1" target="AbCdEfGhIjKlMnOpQr99-2" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#CBD5E1;endArrow=block;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr99-1" value="&lt;font color=&quot;#FFFFFF&quot;&gt;DarkCard&lt;/font&gt;" vertex="1" parent="1" style="rounded=1;fillColor=#1C243D;strokeColor=#4F83DB;">
+                      <mxGeometry x="40" y="80" width="140" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr99-2" value="FaintBox" vertex="1" parent="1" style="rounded=1;fillColor=#FFFFFF;strokeColor=#CFCFCF;fontColor=#111111;">
+                      <mxGeometry x="340" y="80" width="140" height="60" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        default_codes = {i.code for i in validate_drawio.validate_file(path)}
+        self.assertIn("DARK_FALLBACK_FONT_COLOR", default_codes)
+        self.assertNotIn("LOW_NONTEXT_CONTRAST", default_codes)
+
+        contrast_issues = validate_drawio.validate_file(path, check_contrast=True)
+        low_ids = {i.cell_id for i in contrast_issues if i.code == "LOW_NONTEXT_CONTRAST"}
+        self.assertIn("AbCdEfGhIjKlMnOpQr99-2", low_ids)
+        self.assertIn("AbCdEfGhIjKlMnOpQr99-3", low_ids)
+
+    def test_detects_label_on_zone_border(self) -> None:
+        path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr91" name="ZoneOverlap">
+                <mxGraphModel page="1" pageWidth="600" pageHeight="300" background="#FFFFFF">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr91-1" value="" vertex="1" parent="1" style="rounded=1;container=1;dashed=1;fillColor=#F8FAFC;strokeColor=#7C8EA3;">
+                      <mxGeometry x="240" y="40" width="260" height="200" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr91-2" value="crossing border label" vertex="1" parent="1" style="text;html=1;fontSize=12;fillColor=#FFFFFF;strokeColor=none;">
+                      <mxGeometry x="190" y="120" width="120" height="24" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        codes = {i.code for i in validate_drawio.validate_file(path)}
+        self.assertIn("LABEL_ON_ZONE_BORDER", codes)
+
 
 if __name__ == "__main__":
     unittest.main()

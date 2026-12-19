@@ -500,6 +500,32 @@ def _is_background_or_zone(
     return rect[2] <= 4 or rect[3] <= 4
 
 
+def _hex_to_rgb(color: str) -> tuple[float, float, float] | None:
+    s = color.strip().lstrip("#")
+    if len(s) == 3 and re.fullmatch(r"[0-9a-fA-F]{3}", s):
+        s = "".join(ch * 2 for ch in s)
+    if len(s) != 6 or not re.fullmatch(r"[0-9a-fA-F]{6}", s):
+        return None
+    return (int(s[0:2], 16) / 255.0, int(s[2:4], 16) / 255.0, int(s[4:6], 16) / 255.0)
+
+
+def _rel_luminance(rgb: tuple[float, float, float]) -> float:
+    def _lin(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (_lin(v) for v in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast_ratio(c1: str, c2: str) -> float | None:
+    rgb1, rgb2 = _hex_to_rgb(c1), _hex_to_rgb(c2)
+    if rgb1 is None or rgb2 is None:
+        return None
+    l1, l2 = _rel_luminance(rgb1), _rel_luminance(rgb2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
 def validate_file(
     path: Path | str,
     *,
@@ -507,6 +533,7 @@ def validate_file(
     notation: str | None = None,
     routing_checks: bool = True,
     check_z_order: bool | None = None,
+    check_contrast: bool = False,
 ) -> list[Issue]:
     """Validate a .drawio file and return a list of Issue findings."""
     eff_z_order = routing_checks if check_z_order is None else check_z_order
@@ -604,6 +631,7 @@ def validate_file(
             continue
 
         page_enabled = model.get("page") == "1"
+        page_bg = model.get("background") or "#FFFFFF"
         raw_pw = model.get("pageWidth")
         raw_ph = model.get("pageHeight")
         page_w = _try_float(raw_pw) if page_enabled and raw_pw else None
@@ -619,6 +647,7 @@ def validate_file(
         solid_nodes: list[tuple[str, str, tuple[float, float, float, float], str]] = []
         all_vertex_rects: dict[str, tuple[float, float, float, float]] = {}
         container_cells: list[tuple[str, tuple[float, float, float, float], bool]] = []
+        container_fills: list[tuple[str, tuple[float, float, float, float], bool, str]] = []
         label_cells: list[tuple[str, tuple[float, float, float, float], str]] = []
         z_cells: list[tuple[str, str]] = []
         synthetic_ids = 0
@@ -731,6 +760,9 @@ def validate_file(
                         label_cells.append((cid, (x, y, w, h), plain_val.strip()))
                 if style_map.get("container") == "1":
                     container_cells.append((cid, (x, y, w, h), style_map.get("dashed") == "1"))
+                    c_fill = style_map.get("fillColor", "")
+                    if c_fill not in ("", "none"):
+                        container_fills.append((cid, (x, y, w, h), style_map.get("dashed") == "1", c_fill))
                 if (
                     page_enabled
                     and page_w is not None
@@ -758,6 +790,51 @@ def validate_file(
                     solid_nodes.append((cid, parent, (x, y, w, h), plain_val.strip()[:30]))
                 if parent == "1" and cid not in ("0", "1") and style_map.get("text") != "1":
                     z_cells.append((cid, "bg" if (is_bg or is_empty_frame) else "node"))
+
+                # Check dark-card fallback fontColor (HTML spans hide missing/black fontColor in style).
+                v_fill = style_map.get("fillColor", "")
+                if has_text and v_fill not in ("", "none") and style_map.get("text") != "1":
+                    rgb_fill = _hex_to_rgb(v_fill)
+                    if rgb_fill is not None and _rel_luminance(rgb_fill) < 0.20:
+                        raw_fc = style_map.get("fontColor", "#000000")
+                        fc_cr = _contrast_ratio(raw_fc, v_fill)
+                        if fc_cr is not None and fc_cr < 3.0:
+                            issues.append(
+                                Issue(
+                                    "WARNING",
+                                    "DARK_FALLBACK_FONT_COLOR",
+                                    d_name,
+                                    cid,
+                                    f"Dark vertex fillColor={v_fill} has low-contrast style fontColor={raw_fc} "
+                                    f"({fc_cr:.2f}:1); set an explicit light fontColor in style.",
+                                )
+                            )
+
+                if check_contrast:
+                    v_stroke = style_map.get("strokeColor", "")
+                    if v_stroke not in ("", "none") and (not is_bg or style_map.get("container") == "1"):
+                        # Check WCAG 1.4.11 against the enclosing zone fill (if any), else page background.
+                        adj_bg = page_bg
+                        if style_map.get("container") != "1":
+                            cx_v, cy_v = x + w / 2.0, y + h / 2.0
+                            best_a: float | None = None
+                            for _ccid, crect, _cdashed, cfill in container_fills:
+                                if crect[0] <= cx_v <= crect[0] + crect[2] and crect[1] <= cy_v <= crect[1] + crect[3]:
+                                    area = crect[2] * crect[3]
+                                    if best_a is None or area < best_a:
+                                        best_a = area
+                                        adj_bg = cfill
+                        stroke_cr = _contrast_ratio(v_stroke, adj_bg)
+                        if stroke_cr is not None and stroke_cr < 3.0:
+                            issues.append(
+                                Issue(
+                                    "WARNING",
+                                    "LOW_NONTEXT_CONTRAST",
+                                    d_name,
+                                    cid,
+                                    f"Vertex strokeColor={v_stroke} vs background={adj_bg} is {stroke_cr:.2f}:1 (< 3.0:1 WCAG 1.4.11).",
+                                )
+                            )
 
                 # Text fit estimation on non-text-only boxes with positive dimensions.
                 if has_text and w > 0 and h > 0 and style_map.get("text") != "1":
@@ -898,6 +975,21 @@ def validate_file(
         for cid, val, cell in edges:
             style_map = _parse_style(cell.get("style", ""))
             plain_label = unescape(re.sub(r"<[^>]+>", " ", val)).strip()
+            if check_contrast:
+                e_stroke = style_map.get("strokeColor", "")
+                if e_stroke not in ("", "none"):
+                    ecr = _contrast_ratio(e_stroke, page_bg)
+                    if ecr is not None and ecr < 3.0:
+                        issues.append(
+                            Issue(
+                                "WARNING",
+                                "LOW_NONTEXT_CONTRAST",
+                                d_name,
+                                cid,
+                                f"Edge strokeColor={e_stroke} vs background={page_bg} is {ecr:.2f}:1 (< 3.0:1 WCAG 1.4.11).",
+                            )
+                        )
+
             pts = _reconstruct_polyline(
                 cell.get("source"), cell.get("target"), cell.find("mxGeometry"), style_map, all_vertex_rects
             )
@@ -984,6 +1076,27 @@ def validate_file(
         ]
 
         if routing_checks:
+            # Flag standalone edge labels that overlap the vertical or horizontal border of a dashed zone.
+            dashed_zones = [(ccid, crect) for ccid, crect, cdashed in container_cells if cdashed]
+            for l_cid, l_rect, l_txt in edge_label_cells:
+                lx0, ly0, lw, lh = l_rect
+                lx1, ly1 = lx0 + lw, ly0 + lh
+                for z_cid, (zx, zy, zw, zh) in dashed_zones:
+                    zx1, zy1 = zx + zw, zy + zh
+                    hits_v = (ly0 < zy1 and ly1 > zy) and ((lx0 < zx < lx1) or (lx0 < zx1 < lx1))
+                    hits_h = (lx0 < zx1 and lx1 > zx) and ((ly0 < zy < ly1) or (ly0 < zy1 < ly1))
+                    if hits_v or hits_h:
+                        issues.append(
+                            Issue(
+                                "WARNING",
+                                "LABEL_ON_ZONE_BORDER",
+                                d_name,
+                                l_cid,
+                                f"Label '{l_txt[:28]}' overlaps border of zone '{z_cid}'.",
+                            )
+                        )
+                        break
+
             for i in range(len(routing_edges)):
                 for j in range(i + 1, len(routing_edges)):
                     e_i, e_j = routing_edges[i], routing_edges[j]
@@ -1156,6 +1269,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Skip geometric routing warnings (EDGE_CROSSING, EDGE_THROUGH_NODE, Z_ORDER_VIOLATION).",
     )
+    parser.add_argument(
+        "--check-contrast",
+        action="store_true",
+        help="Warn on non-text strokes below WCAG 1.4.11 (3.0:1) against page background.",
+    )
     parser.add_argument("--json", action="store_true", help="Emit findings as JSON.")
     args = parser.parse_args(argv)
 
@@ -1168,6 +1286,7 @@ def main(argv: list[str] | None = None) -> int:
             check_no_yo=args.check_no_yo,
             notation=args.notation,
             routing_checks=not args.no_routing_checks,
+            check_contrast=args.check_contrast,
         )
         all_results[str(file_path)] = [
             {"severity": i.severity, "code": i.code, "diagram": i.diagram, "cell_id": i.cell_id, "message": i.message}

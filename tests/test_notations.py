@@ -483,6 +483,86 @@ class NotationTests(unittest.TestCase):
                 include_user_config=False,
             )
 
+    def test_v122_c4_elements_legend_er_fk_uq_and_sequence_alt_activation_split(self) -> None:
+        import xml.etree.ElementTree as ET
+
+        # 1. C4 cylinder HTML card + elements legend pass strict c4 + contrast validation.
+        c4 = C4Diagram(
+            "C4V122", preset="editorial-light", width=920, height=520, id_seed="c4-v122", include_user_config=False
+        )
+        db = c4.container(40, 60, 230, 140, "Orders DB", "PostgreSQL 18", "Ledger", database=True)
+        api = c4.container(420, 60, 220, 120, "Order API", "Go", "Service")
+        c4.rel(api, db, "Reads & writes", "SQL/TLS", exit_port=(0, 0.5), entry_port=(1, 0.5))
+        c4.legend(40, 260, 230, elements=[("container", "Container"), ("database", "Database")])
+        c4_book = drawio_kit.DiagramBook()
+        c4_book.add_page(c4.page)
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "c4_v122.drawio"
+            c4_book.write(p)
+            root = ET.parse(p).getroot()
+            db_cell = next(el for el in root.iter("mxCell") if el.attrib.get("id") == db)
+            self.assertIn("font-weight:bold", db_cell.attrib.get("value", ""))
+            self.assertEqual(validate_drawio.validate_file(p, notation="c4", check_contrast=True), [])
+
+        # 2. ER FK/UQ combined badge + HTML table + include_legend=True pass strict er + contrast validation.
+        er_tables = [
+            ERTable("orders", [ERColumn("id", "UUID", pk=True, nullable=False)]),
+            ERTable(
+                "payments",
+                [
+                    ERColumn("id", "UUID", pk=True, nullable=False),
+                    ERColumn("order_id", "UUID", fk="orders", nullable=False, unique=True),
+                ],
+            ),
+        ]
+        er_book = ERDiagram.build_from_tables(
+            "ER V122",
+            er_tables,
+            [("payments", "orders", "0..1", "1", "order_id")],
+            preset="editorial-dark",
+            cols=3,
+            include_legend=True,
+            id_seed="er-v122",
+            include_user_config=False,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "er_v122.drawio"
+            er_book.write(p)
+            xml_txt = p.read_text(encoding="utf-8")
+            self.assertIn("FK/UQ", xml_txt)
+            self.assertIn("&lt;table", xml_txt)
+            self.assertIn("ER Legend", xml_txt)
+            self.assertEqual(validate_drawio.validate_file(p, notation="er", check_contrast=True), [])
+
+        # 3. Sequence alt/else must create separate activation bars per branch (never leaking PSP across branches).
+        seq = SequenceDiagram(
+            "AltSplit", preset="pastel-technical", max_page_height=900, id_seed="seq-alt", include_user_config=False
+        )
+        seq.actor("api", "Order API")
+        seq.actor("psp", "Payment PSP")
+        seq.message("api", "psp", "authorize()", activate_target=True)
+        seq.begin_frame("alt", "[ok]")
+        seq.message("psp", "api", "200 OK", reply=True, deactivate_source=True)
+        seq.else_section("[fail]")
+        seq.message("psp", "api", "402 Error", reply=True, deactivate_source=True)
+        seq.end_frame()
+        seq_book = seq.build_book()
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "seq_alt.drawio"
+            seq_book.write(p)
+            root = ET.parse(p).getroot()
+            psp_bars = [
+                el
+                for el in root.iter("mxCell")
+                if el.attrib.get("vertex") == "1"
+                and not el.attrib.get("value", "")
+                and (geo := el.find("mxGeometry")) is not None
+                and geo.attrib.get("width") == "12"
+            ]
+            # Must produce 2 distinct PSP activation bars (one for [ok], one for [fail]).
+            self.assertEqual(len(psp_bars), 2)
+            self.assertEqual(validate_drawio.validate_file(p, notation="sequence", check_contrast=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

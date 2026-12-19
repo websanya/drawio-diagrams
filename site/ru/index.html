@@ -134,12 +134,12 @@
       "programmingLanguage": "Python",
       "operatingSystem": "macOS, Linux, Windows",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "1.2.1",
+      "softwareVersion": "1.2.2",
       "datePublished": "2026-12-04",
       "dateModified": "2026-12-19",
       "license": "https://opensource.org/license/mit",
-      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
-      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.2",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.2",
       "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
       "softwareRequirements": "Стандартная библиотека Python 3.10+. Опционально Pillow для точных метрик TTF и Draw.io Desktop для экспорта PNG, SVG и PDF.",
       "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
@@ -250,7 +250,7 @@
       </nav>
 
       <section class="hero">
-        <span class="eyebrow">v1.2.1 · Навык для агентов · MIT</span>
+        <span class="eyebrow">v1.2.2 · Навык для агентов · MIT</span>
         <h1>Редактируемые схемы .drawio без пересечений линий</h1>
         <p class="lead">drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, модульные билдеры C4, UML Sequence и ER (Crow&#x27;s Foot и SQL DDL), геометрический линтер маршрутизации, несжатый Electron XML со случайными или детерминированными 20-символьными ID (--preserve-ids), режим --export-only и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI.</p>
         <div class="pill-row">
@@ -265,7 +265,7 @@
           <a class="btn" href="https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md">Открыть SKILL.md</a>
         </div>
         <figure class="hero-figure">
-          <img src="../assets/architecture-dfd.webp" alt="Архитектурная схема потоков данных, собранная в drawio-diagrams с ортогональной маршрутизацией без пересечений" width="1440" height="727" fetchpriority="high">
+          <img src="../assets/architecture-dfd.webp" alt="Архитектурная схема потоков данных, собранная в drawio-diagrams с ортогональной маршрутизацией без пересечений" width="1440" height="741" fetchpriority="high">
           <figcaption>Схема собрана через drawio_kit.py в пресете architecture-classic, проверена validate_drawio.py и выгружена через Draw.io Desktop.</figcaption>
         </figure>
       </section>
@@ -341,51 +341,51 @@
         <p class="section-intro">Каждый пример собран скриптом examples/build_examples.py, прошел validate_drawio.py с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence.</p>
         <div class="example-stack">
         <figure class="example-card">
-          <img src="../assets/c4-containers.webp" alt="Схема контейнеров C4 Level 2 для витрины в светлом пресете editorial-light" width="1440" height="725" loading="lazy" decoding="async">
+          <img src="../assets/c4-containers.webp" alt="Схема контейнеров C4 Level 2 для витрины в светлом пресете editorial-light" width="1440" height="649" loading="lazy" decoding="async">
           <figcaption>
-            <span>Диаграмма контейнеров C4 (C4Diagram) с границей системы, цилиндром PostgreSQL и подписями [технология].</span>
+            <span>Диаграмма контейнеров C4 (C4Diagram) с брокером RabbitMQ, вебхуками Payment PSP, цилиндром PostgreSQL и полной легендой C4.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio">examples/c4-containers.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/commerce-er.webp" alt="ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark" width="1440" height="774" loading="lazy" decoding="async">
+          <img src="../assets/commerce-er.webp" alt="ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark" width="1440" height="805" loading="lazy" decoding="async">
           <figcaption>
-            <span>ER-диаграмма Crow&#x27;s Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.</span>
+            <span>ER-диаграмма Crow&#x27;s Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с табличным выравниванием колонок и ER-легендой в editorial-dark.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio">examples/commerce-er.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/order-sequence.webp" alt="UML-диаграмма последовательности оплаты заказа с фреймом alt/else и полосами активации" width="1440" height="1551" loading="lazy" decoding="async">
+          <img src="../assets/order-sequence.webp" alt="UML-диаграмма последовательности оплаты заказа с ветками alt/else и полосами активации" width="1440" height="1614" loading="lazy" decoding="async">
           <figcaption>
-            <span>Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.</span>
+            <span>Диаграмма последовательности (SequenceDiagram) с независимыми активациями по веткам alt/else, проверкой идемпотентности и заметкой о таймауте.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio">examples/order-sequence.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/editorial-dark.webp" alt="Схема пайплайна событий заказов в темном пресете editorial-dark" width="1440" height="1288" loading="lazy" decoding="async">
+          <img src="../assets/editorial-dark.webp" alt="Схема пайплайна событий заказов в темном пресете editorial-dark" width="1440" height="1228" loading="lazy" decoding="async">
           <figcaption>
-            <span>Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.</span>
+            <span>Темный пресет editorial-dark с паттерном transactional outbox и внешними коридорами телеметрии OTLP.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio">examples/editorial-dark.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/editorial-light.webp" alt="Схема пайплайна событий заказов в светлом пресете editorial-light" width="1440" height="1288" loading="lazy" decoding="async">
+          <img src="../assets/editorial-light.webp" alt="Схема пайплайна событий заказов в светлом пресете editorial-light" width="1440" height="1228" loading="lazy" decoding="async">
           <figcaption>
             <span>Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio">examples/editorial-light.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/event-pipeline.webp" alt="Схема пайплайна событий заказов в базовом пресете pastel-technical" width="1440" height="1323" loading="lazy" decoding="async">
+          <img src="../assets/event-pipeline.webp" alt="Схема пайплайна событий заказов в базовом пресете pastel-technical" width="1440" height="1125" loading="lazy" decoding="async">
           <figcaption>
-            <span>Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.</span>
+            <span>Пресет для техдокументации (pastel-technical) с контрастностью WCAG 1.4.11, transactional outbox и коридорами OTLP.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio">examples/event-pipeline.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/slide-workflow.webp" alt="Схема цикла доставки для слайда в пресете slide-clean в масштабе 3x" width="1440" height="566" loading="lazy" decoding="async">
+          <img src="../assets/slide-workflow.webp" alt="Схема цикла доставки для слайда в пресете slide-clean в масштабе 3x" width="1440" height="489" loading="lazy" decoding="async">
           <figcaption>
-            <span>Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.</span>
+            <span>Пресет для презентаций (slide-clean) на холсте 1120x380 в масштабе 3x с --embed-diagram.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio">examples/slide-workflow.drawio</a>
           </figcaption>
         </figure>

@@ -52,13 +52,13 @@ npx agentic-awesome-skills --claude --skills drawio-diagrams
 
 Каждый пример собран скриптом examples/build_examples.py, прошел validate_drawio.py с --strict-warnings и открывается на правку в Draw.io Desktop и макросах Confluence.
 
-- [examples/c4-containers.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio) (Диаграмма контейнеров C4 (C4Diagram) с границей системы, цилиндром PostgreSQL и подписями [технология].)
-- [examples/commerce-er.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio) (ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.)
-- [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.)
-- [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.)
+- [examples/c4-containers.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio) (Диаграмма контейнеров C4 (C4Diagram) с брокером RabbitMQ, вебхуками Payment PSP, цилиндром PostgreSQL и полной легендой C4.)
+- [examples/commerce-er.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio) (ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с табличным выравниванием колонок и ER-легендой в editorial-dark.)
+- [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (Диаграмма последовательности (SequenceDiagram) с независимыми активациями по веткам alt/else, проверкой идемпотентности и заметкой о таймауте.)
+- [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Темный пресет editorial-dark с паттерном transactional outbox и внешними коридорами телеметрии OTLP.)
 - [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.)
-- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.)
-- [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.)
+- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Пресет для техдокументации (pastel-technical) с контрастностью WCAG 1.4.11, transactional outbox и коридорами OTLP.)
+- [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Пресет для презентаций (slide-clean) на холсте 1120x380 в масштабе 3x с --embed-diagram.)
 
 ## Сборка, проверка и повторный экспорт
 

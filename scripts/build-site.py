@@ -22,7 +22,7 @@ SITE_DIR = REPO_ROOT / "site"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 
 # Explicit release metadata checked against the top versioned entry in CHANGELOG.md
-RELEASE_VERSION = "1.2.1"
+RELEASE_VERSION = "1.2.2"
 RELEASE_DATE = "2026-12-19"
 DATE_PUBLISHED = "2026-12-04"
 
@@ -203,43 +203,43 @@ COPY = {
             (
                 "c4-containers.webp",
                 1440,
-                725,
+                649,
                 "Storefront C4 Level 2 container diagram in the editorial-light preset",
-                "C4 Level 2 container diagram (C4Diagram) with system boundary, PostgreSQL cylinder, and labeled [technology] edges.",
+                "C4 Level 2 container diagram (C4Diagram) with RabbitMQ broker, Payment PSP webhooks, PostgreSQL cylinder, and full C4 Legend.",
                 "examples/c4-containers.drawio",
                 f"{REPO_URL}/blob/main/examples/c4-containers.drawio",
             ),
             (
                 "commerce-er.webp",
                 1440,
-                774,
+                805,
                 "Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark",
-                "ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.",
+                "ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with aligned columns and ER Legend in editorial-dark.",
                 "examples/commerce-er.drawio",
                 f"{REPO_URL}/blob/main/examples/commerce-er.drawio",
             ),
             (
                 "order-sequence.webp",
                 1440,
-                1551,
-                "Checkout payment UML sequence diagram with alt/else retry frame and activation bars",
-                "UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.",
+                1614,
+                "Checkout payment UML sequence diagram with alt/else retry branches and activation bars",
+                "UML sequence diagram (SequenceDiagram) with per-branch alt/else activation bars, idempotency check, timeout retry note, and uniform columns.",
                 "examples/order-sequence.drawio",
                 f"{REPO_URL}/blob/main/examples/order-sequence.drawio",
             ),
             (
                 "editorial-dark.webp",
                 1440,
-                1288,
+                1228,
                 "Order event pipeline diagram in the editorial-dark preset on deep plum canvas",
-                "Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.",
+                "Dark editorial preset (editorial-dark) showing transactional outbox and OTLP telemetry corridors.",
                 "examples/editorial-dark.drawio",
                 f"{REPO_URL}/blob/main/examples/editorial-dark.drawio",
             ),
             (
                 "editorial-light.webp",
                 1440,
-                1288,
+                1228,
                 "Order event pipeline diagram in the editorial-light preset on warm paper canvas",
                 "Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.",
                 "examples/editorial-light.drawio",
@@ -248,18 +248,18 @@ COPY = {
             (
                 "event-pipeline.webp",
                 1440,
-                1323,
+                1125,
                 "Order event pipeline diagram using the default pastel-technical preset",
-                "Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.",
+                "Technical guide preset (pastel-technical) with WCAG 1.4.11 contrast, transactional outbox, and OTLP corridors.",
                 "examples/event-pipeline.drawio",
                 f"{REPO_URL}/blob/main/examples/event-pipeline.drawio",
             ),
             (
                 "slide-workflow.webp",
                 1440,
-                566,
+                489,
                 "Delivery loop slide diagram using the slide-clean preset at 3x scale",
-                "Presentation preset (slide-clean) rendered on an 1120x440 canvas at 3x with --embed-diagram.",
+                "Presentation preset (slide-clean) rendered on an 1120x380 canvas at 3x with --embed-diagram.",
                 "examples/slide-workflow.drawio",
                 f"{REPO_URL}/blob/main/examples/slide-workflow.drawio",
             ),
@@ -457,43 +457,43 @@ COPY = {
             (
                 "c4-containers.webp",
                 1440,
-                725,
+                649,
                 "Схема контейнеров C4 Level 2 для витрины в светлом пресете editorial-light",
-                "Диаграмма контейнеров C4 (C4Diagram) с границей системы, цилиндром PostgreSQL и подписями [технология].",
+                "Диаграмма контейнеров C4 (C4Diagram) с брокером RabbitMQ, вебхуками Payment PSP, цилиндром PostgreSQL и полной легендой C4.",
                 "examples/c4-containers.drawio",
                 f"{REPO_URL}/blob/main/examples/c4-containers.drawio",
             ),
             (
                 "commerce-er.webp",
                 1440,
-                774,
+                805,
                 "ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark",
-                "ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.",
+                "ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с табличным выравниванием колонок и ER-легендой в editorial-dark.",
                 "examples/commerce-er.drawio",
                 f"{REPO_URL}/blob/main/examples/commerce-er.drawio",
             ),
             (
                 "order-sequence.webp",
                 1440,
-                1551,
-                "UML-диаграмма последовательности оплаты заказа с фреймом alt/else и полосами активации",
-                "Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.",
+                1614,
+                "UML-диаграмма последовательности оплаты заказа с ветками alt/else и полосами активации",
+                "Диаграмма последовательности (SequenceDiagram) с независимыми активациями по веткам alt/else, проверкой идемпотентности и заметкой о таймауте.",
                 "examples/order-sequence.drawio",
                 f"{REPO_URL}/blob/main/examples/order-sequence.drawio",
             ),
             (
                 "editorial-dark.webp",
                 1440,
-                1288,
+                1228,
                 "Схема пайплайна событий заказов в темном пресете editorial-dark",
-                "Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.",
+                "Темный пресет editorial-dark с паттерном transactional outbox и внешними коридорами телеметрии OTLP.",
                 "examples/editorial-dark.drawio",
                 f"{REPO_URL}/blob/main/examples/editorial-dark.drawio",
             ),
             (
                 "editorial-light.webp",
                 1440,
-                1288,
+                1228,
                 "Схема пайплайна событий заказов в светлом пресете editorial-light",
                 "Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.",
                 "examples/editorial-light.drawio",
@@ -502,18 +502,18 @@ COPY = {
             (
                 "event-pipeline.webp",
                 1440,
-                1323,
+                1125,
                 "Схема пайплайна событий заказов в базовом пресете pastel-technical",
-                "Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.",
+                "Пресет для техдокументации (pastel-technical) с контрастностью WCAG 1.4.11, transactional outbox и коридорами OTLP.",
                 "examples/event-pipeline.drawio",
                 f"{REPO_URL}/blob/main/examples/event-pipeline.drawio",
             ),
             (
                 "slide-workflow.webp",
                 1440,
-                566,
+                489,
                 "Схема цикла доставки для слайда в пресете slide-clean в масштабе 3x",
-                "Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.",
+                "Пресет для презентаций (slide-clean) на холсте 1120x380 в масштабе 3x с --embed-diagram.",
                 "examples/slide-workflow.drawio",
                 f"{REPO_URL}/blob/main/examples/slide-workflow.drawio",
             ),
@@ -935,7 +935,7 @@ def render_page(lang: str) -> str:
           <a class="btn" href="{e(SKILL_DOC_URL)}">{body_text(c["cta_skill"], is_ru)}</a>
         </div>
         <figure class="hero-figure">
-          <img src="{hero_rel}" alt="{e(plain_ascii_spaces(c["hero_img_alt"]))}" width="1440" height="727" fetchpriority="high">
+          <img src="{hero_rel}" alt="{e(plain_ascii_spaces(c["hero_img_alt"]))}" width="1440" height="741" fetchpriority="high">
           <figcaption>{body_text(c["hero_caption"], is_ru)}</figcaption>
         </figure>
       </section>

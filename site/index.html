@@ -134,12 +134,12 @@
       "programmingLanguage": "Python",
       "operatingSystem": "macOS, Linux, Windows",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "1.2.1",
+      "softwareVersion": "1.2.2",
       "datePublished": "2026-12-04",
       "dateModified": "2026-12-19",
       "license": "https://opensource.org/license/mit",
-      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
-      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.2",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.2",
       "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
       "softwareRequirements": "Python 3.10+ standard library. Optional Pillow for exact TTF metrics and Draw.io Desktop for PNG, SVG, and PDF export.",
       "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
@@ -250,7 +250,7 @@
       </nav>
 
       <section class="hero">
-        <span class="eyebrow">v1.2.1 · Agent Skill · MIT</span>
+        <span class="eyebrow">v1.2.2 · Agent Skill · MIT</span>
         <h1>Editable .drawio diagrams with zero edge crossings</h1>
         <p class="lead">drawio-diagrams gives AI coding agents manual flow layout, modular C4 / UML sequence / ER (SQL DDL) builders, geometric routing checks, uncompressed Electron XML with deterministic or random 20-character IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. Works across Antigravity, Claude Code, Codex, Cursor, and Gemini CLI.</p>
         <div class="pill-row">
@@ -265,7 +265,7 @@
           <a class="btn" href="https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md">Read SKILL.md</a>
         </div>
         <figure class="hero-figure">
-          <img src="assets/architecture-dfd.webp" alt="Service data flows architecture diagram generated with drawio-diagrams using non-crossing orthogonal routing" width="1440" height="727" fetchpriority="high">
+          <img src="assets/architecture-dfd.webp" alt="Service data flows architecture diagram generated with drawio-diagrams using non-crossing orthogonal routing" width="1440" height="741" fetchpriority="high">
           <figcaption>Generated with drawio_kit.py using the architecture-classic preset, checked by validate_drawio.py, and exported through Draw.io Desktop.</figcaption>
         </figure>
       </section>
@@ -341,51 +341,51 @@
         <p class="section-intro">Each example below comes from examples/build_examples.py, passes validate_drawio.py with --strict-warnings, and opens cleanly in Draw.io Desktop and Confluence macros.</p>
         <div class="example-stack">
         <figure class="example-card">
-          <img src="assets/c4-containers.webp" alt="Storefront C4 Level 2 container diagram in the editorial-light preset" width="1440" height="725" loading="lazy" decoding="async">
+          <img src="assets/c4-containers.webp" alt="Storefront C4 Level 2 container diagram in the editorial-light preset" width="1440" height="649" loading="lazy" decoding="async">
           <figcaption>
-            <span>C4 Level 2 container diagram (C4Diagram) with system boundary, PostgreSQL cylinder, and labeled [technology] edges.</span>
+            <span>C4 Level 2 container diagram (C4Diagram) with RabbitMQ broker, Payment PSP webhooks, PostgreSQL cylinder, and full C4 Legend.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio">examples/c4-containers.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/commerce-er.webp" alt="Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark" width="1440" height="774" loading="lazy" decoding="async">
+          <img src="assets/commerce-er.webp" alt="Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark" width="1440" height="805" loading="lazy" decoding="async">
           <figcaption>
-            <span>ER / Crow&#x27;s Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.</span>
+            <span>ER / Crow&#x27;s Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with aligned columns and ER Legend in editorial-dark.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio">examples/commerce-er.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/order-sequence.webp" alt="Checkout payment UML sequence diagram with alt/else retry frame and activation bars" width="1440" height="1551" loading="lazy" decoding="async">
+          <img src="assets/order-sequence.webp" alt="Checkout payment UML sequence diagram with alt/else retry branches and activation bars" width="1440" height="1614" loading="lazy" decoding="async">
           <figcaption>
-            <span>UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.</span>
+            <span>UML sequence diagram (SequenceDiagram) with per-branch alt/else activation bars, idempotency check, timeout retry note, and uniform columns.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio">examples/order-sequence.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/editorial-dark.webp" alt="Order event pipeline diagram in the editorial-dark preset on deep plum canvas" width="1440" height="1288" loading="lazy" decoding="async">
+          <img src="assets/editorial-dark.webp" alt="Order event pipeline diagram in the editorial-dark preset on deep plum canvas" width="1440" height="1228" loading="lazy" decoding="async">
           <figcaption>
-            <span>Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.</span>
+            <span>Dark editorial preset (editorial-dark) showing transactional outbox and OTLP telemetry corridors.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio">examples/editorial-dark.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/editorial-light.webp" alt="Order event pipeline diagram in the editorial-light preset on warm paper canvas" width="1440" height="1288" loading="lazy" decoding="async">
+          <img src="assets/editorial-light.webp" alt="Order event pipeline diagram in the editorial-light preset on warm paper canvas" width="1440" height="1228" loading="lazy" decoding="async">
           <figcaption>
             <span>Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio">examples/editorial-light.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/event-pipeline.webp" alt="Order event pipeline diagram using the default pastel-technical preset" width="1440" height="1323" loading="lazy" decoding="async">
+          <img src="assets/event-pipeline.webp" alt="Order event pipeline diagram using the default pastel-technical preset" width="1440" height="1125" loading="lazy" decoding="async">
           <figcaption>
-            <span>Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.</span>
+            <span>Technical guide preset (pastel-technical) with WCAG 1.4.11 contrast, transactional outbox, and OTLP corridors.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio">examples/event-pipeline.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/slide-workflow.webp" alt="Delivery loop slide diagram using the slide-clean preset at 3x scale" width="1440" height="566" loading="lazy" decoding="async">
+          <img src="assets/slide-workflow.webp" alt="Delivery loop slide diagram using the slide-clean preset at 3x scale" width="1440" height="489" loading="lazy" decoding="async">
           <figcaption>
-            <span>Presentation preset (slide-clean) rendered on an 1120x440 canvas at 3x with --embed-diagram.</span>
+            <span>Presentation preset (slide-clean) rendered on an 1120x380 canvas at 3x with --embed-diagram.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio">examples/slide-workflow.drawio</a>
           </figcaption>
         </figure>

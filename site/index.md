@@ -52,13 +52,13 @@ Packages the skill, license, and 1024x1024 icon in .claude-plugin/ for native Cl
 
 Each example below comes from examples/build_examples.py, passes validate_drawio.py with --strict-warnings, and opens cleanly in Draw.io Desktop and Confluence macros.
 
-- [examples/c4-containers.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio) (C4 Level 2 container diagram (C4Diagram) with system boundary, PostgreSQL cylinder, and labeled [technology] edges.)
-- [examples/commerce-er.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio) (ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.)
-- [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.)
-- [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.)
+- [examples/c4-containers.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/c4-containers.drawio) (C4 Level 2 container diagram (C4Diagram) with RabbitMQ broker, Payment PSP webhooks, PostgreSQL cylinder, and full C4 Legend.)
+- [examples/commerce-er.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio) (ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with aligned columns and ER Legend in editorial-dark.)
+- [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (UML sequence diagram (SequenceDiagram) with per-branch alt/else activation bars, idempotency check, timeout retry note, and uniform columns.)
+- [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Dark editorial preset (editorial-dark) showing transactional outbox and OTLP telemetry corridors.)
 - [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.)
-- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.)
-- [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Presentation preset (slide-clean) rendered on an 1120x440 canvas at 3x with --embed-diagram.)
+- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Technical guide preset (pastel-technical) with WCAG 1.4.11 contrast, transactional outbox, and OTLP corridors.)
+- [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Presentation preset (slide-clean) rendered on an 1120x380 canvas at 3x with --embed-diagram.)
 
 ## Day-to-day build, validation, and re-export
 
