@@ -134,12 +134,12 @@
       "programmingLanguage": "Python",
       "operatingSystem": "macOS, Linux, Windows",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "1.2.0",
+      "softwareVersion": "1.2.1",
       "datePublished": "2026-12-04",
       "dateModified": "2026-12-19",
       "license": "https://opensource.org/license/mit",
-      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.0",
-      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.0",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
       "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
       "softwareRequirements": "Стандартная библиотека Python 3.10+. Опционально Pillow для точных метрик TTF и Draw.io Desktop для экспорта PNG, SVG и PDF.",
       "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
@@ -250,7 +250,7 @@
       </nav>
 
       <section class="hero">
-        <span class="eyebrow">v1.2.0 · Навык для агентов · MIT</span>
+        <span class="eyebrow">v1.2.1 · Навык для агентов · MIT</span>
         <h1>Редактируемые схемы .drawio без пересечений линий</h1>
         <p class="lead">drawio-diagrams дает ИИ-агентам ручную раскладку по потоку данных, модульные билдеры C4, UML Sequence и ER (Crow&#x27;s Foot и SQL DDL), геометрический линтер маршрутизации, несжатый Electron XML со случайными или детерминированными 20-символьными ID (--preserve-ids), режим --export-only и безопасный экспорт на macOS. Работает в Antigravity, Claude Code, Codex, Cursor и Gemini CLI.</p>
         <div class="pill-row">
@@ -282,7 +282,7 @@
         <article class="card">
           <span class="card-tag">Валидатор</span>
           <h3><code>validate_drawio.py</code></h3>
-          <p>Ловит дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы (EDGE_THROUGH_NODE), сбои слоев (Z_ORDER_VIOLATION), наложения карточек, переполнение текста, секреты и правила --notation c4|sequence|er.</p>
+          <p>Проверяет структуру XML, дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы (EDGE_THROUGH_NODE), порядок слоев (Z_ORDER_VIOLATION), границы холста, наложения, переполнение текста, внешние картинки, секреты и --notation c4|sequence|er. Поддерживает --strict-warnings, --check-no-yo, --no-routing-checks и --json.</p>
         </article>
         <article class="card">
           <span class="card-tag">Экспортер</span>
@@ -348,14 +348,14 @@
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/commerce-er.webp" alt="ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark" width="1440" height="780" loading="lazy" decoding="async">
+          <img src="../assets/commerce-er.webp" alt="ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark" width="1440" height="774" loading="lazy" decoding="async">
           <figcaption>
             <span>ER-диаграмма Crow&#x27;s Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio">examples/commerce-er.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="../assets/order-sequence.webp" alt="UML-диаграмма последовательности оплаты заказа с фреймом alt/else и полосами активации" width="1440" height="1516" loading="lazy" decoding="async">
+          <img src="../assets/order-sequence.webp" alt="UML-диаграмма последовательности оплаты заказа с фреймом alt/else и полосами активации" width="1440" height="1551" loading="lazy" decoding="async">
           <figcaption>
             <span>Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio">examples/order-sequence.drawio</a>
@@ -373,6 +373,13 @@
           <figcaption>
             <span>Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio">examples/editorial-light.drawio</a>
+          </figcaption>
+        </figure>
+        <figure class="example-card">
+          <img src="../assets/event-pipeline.webp" alt="Схема пайплайна событий заказов в базовом пресете pastel-technical" width="1440" height="1323" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio">examples/event-pipeline.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">

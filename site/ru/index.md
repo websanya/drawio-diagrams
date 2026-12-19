@@ -12,7 +12,7 @@ drawio-diagrams дает ИИ-агентам ручную раскладку п�
 
 ### `validate_drawio.py` (Валидатор)
 
-Ловит дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы (EDGE_THROUGH_NODE), сбои слоев (Z_ORDER_VIOLATION), наложения карточек, переполнение текста, секреты и правила --notation c4|sequence|er.
+Проверяет структуру XML, дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы (EDGE_THROUGH_NODE), порядок слоев (Z_ORDER_VIOLATION), границы холста, наложения, переполнение текста, внешние картинки, секреты и --notation c4|sequence|er. Поддерживает --strict-warnings, --check-no-yo, --no-routing-checks и --json.
 
 ### `drawio_export.py` (Экспортер)
 
@@ -57,6 +57,7 @@ npx agentic-awesome-skills --claude --skills drawio-diagrams
 - [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.)
 - [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Темный пресет editorial-dark с полным совпадением ролей с editorial-light и pastel-technical.)
 - [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.)
+- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.)
 - [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Пресет для презентаций (slide-clean) на холсте 1120x440 в масштабе 3x с --embed-diagram.)
 
 ## Сборка, проверка и повторный экспорт

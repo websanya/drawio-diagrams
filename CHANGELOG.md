@@ -4,7 +4,19 @@ All notable changes to `drawio-diagrams` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-19
+
+### Fixed
+- Hardened `scripts/ddl_to_drawio.py` SQL DDL parsing against real-world PostgreSQL and MySQL edge cases: masked quoted literals (`'...'`, `E'...'`, `$$...$$`) before scanning `REFERENCES`, `PRIMARY KEY`, `NOT NULL`, `UNIQUE`, and parentheses so string defaults cannot create phantom keys or foreign keys; prevented composite `UNIQUE (a, b)` constraints from marking individual columns unique (fixing `0..1` vs `0..*` Crow's Foot cardinality on join and multi-tenant tables); added nested `/* /* */ */` block comments, `#` single-line comments, multi-clause `ALTER TABLE ... ADD ..., ADD ...`, `ALTER TABLE IF EXISTS`, schema-qualified types, quoted identifiers with spaces, and case-insensitive unquoted table lookup; stopped dropping columns named `key`, `index`, `primary`, or `unique` and stopped creating phantom tables from `CREATE TABLE ... AS SELECT`, `EXCLUDE USING`, or `LIKE`.
+- Fixed `C4Diagram.rel(..., kind="dash")` and `SequenceDiagram.message(..., kind="dash")` silently overriding the preset's dashed line style with `dashed=False`.
+- Fixed `SequenceDiagram` layout and code hygiene: removed duplicate `_render_items` definition, placed activation bars on the `nodes` layer above vertical dashed lifelines (with activation-bar awareness in `validate_drawio.py`), increased vertical clearance under `alt`/`else` frame badges and above multi-line first messages, and aligned self-call deactivation bar endings.
+- Hardened `validate_drawio.py` routing and notation checks: replaced 9-point sampling in `_dist_rect_to_segment` with exact analytical segment-to-rectangle distance, restricted `is_lifeline` and legend sample detection to genuine unanchored lines so real edges inside solid zones or frames are not skipped, excluded page headers, zone titles, and framed badges from edge-label matching, and scoped the `EDGE_THROUGH_NODE` 3 px endpoint guard strictly to unattached ends.
+- Fixed `ERDiagram._route()` multi-row spans (`|r1 - r2| >= 2`) routing through intermediate rows by adding an outer right-perimeter corridor, raised `KeyError` on unknown relation tables, and eliminated duplicate `startSize`/`endSize`/`strokeColor` style keys in `drawio_kit.py`.
+- Synced stale `v1.1.x` wording in `site/llms.txt`, `README.md`, and `SKILL.md`, restored `examples/event-pipeline.drawio` in the site gallery (`site/index.md` and `site/ru/index.md`), and restored validator flag documentation in the EN/RU site cards.
+
 ## [1.2.0] - 2026-12-19
+
+> **Upgrade note.** Geometric routing warnings (`EDGE_CROSSING`, `EDGE_THROUGH_NODE`, `Z_ORDER_VIOLATION`) are enabled by default in `validate_drawio.py`. Pipelines that run `--strict-warnings` on hand-edited legacy `.drawio` files can pass `--no-routing-checks`; `run_build_cli --export-only` automatically relaxes `Z_ORDER_VIOLATION` for Draw.io Desktop edits.
 
 ### Added
 - Deterministic native 20-character IDs via `deterministic_id(seed)` and `DiagramPage(..., id_seed=...)`, plus `DiagramBook.preserve_ids_from(path)` and `--preserve-ids` in `run_build_cli(...)` so rebuilding a diagram keeps `git diff` minimal without introducing hand-coded IDs.

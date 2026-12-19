@@ -18,28 +18,49 @@ from notations.er import ERColumn, ERDiagram, ERTable
 
 __all__ = ["main", "parse_ddl"]
 
+# A quoted-identifier token: "double", `backtick`, or [bracket].
+_QT = r'"[^"]+"|`[^`]+`|\[[^\]]+\]'
+# Single identifier token (quoted or bare, without dots/delimiters).
+_ID = rf"(?:{_QT}|[^\s(;,.)]+)"
+# Potentially schema-qualified identifier (e.g. public.orders, "public"."order items").
+_QNAME = rf"{_ID}(?:\.{_ID})*"
+_IDENT_PART_RE = re.compile(r'"[^"]+"|`[^`]+`|\[[^\]]+\]|[^.]+')
+
 _CREATE_RE = re.compile(
     r"^CREATE\s+(?:(?:GLOBAL|LOCAL|TEMP|TEMPORARY|UNLOGGED)\s+)*TABLE\s+"
-    r"(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>[^\s(;]+)",
+    r"(?:IF\s+NOT\s+EXISTS\s+)?"
+    rf"(?P<name>{_QNAME})",
     re.I,
 )
-_ALTER_FK_RE = re.compile(
-    r"^ALTER\s+TABLE\s+(?:ONLY\s+)?(?P<src>[^\s(]+)\s+ADD\s+"
-    r"(?:CONSTRAINT\s+[\w$.\-`\"\[\]]+\s+)?FOREIGN\s+KEY\s*\(\s*(?P<col>[^\s)]+)\s*\)\s*"
-    r"REFERENCES\s+(?P<tgt>[^\s(]+)(?:\s*\(\s*(?P<tcol>[^\s)]+)\s*\))?",
+_ALTER_HEAD_RE = re.compile(
+    r"^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?"
+    rf"(?P<src>{_QNAME})\s+"
+    r"(?P<actions>[\s\S]+)$",
     re.I,
 )
-_ALTER_PK_RE = re.compile(
-    r"^ALTER\s+TABLE\s+(?:ONLY\s+)?(?P<src>[^\s(]+)\s+ADD\s+"
-    r"(?:CONSTRAINT\s+[\w$.\-`\"\[\]]+\s+)?PRIMARY\s+KEY\s*\((?P<cols>[^)]+)\)",
+_ACTION_FK_RE = re.compile(
+    rf"^ADD\s+(?:CONSTRAINT\s+{_ID}\s+)?"
+    r"FOREIGN\s+KEY\s*\((?P<cols>[^)]*)\)\s*"
+    rf"REFERENCES\s+(?P<tgt>{_QNAME})"
+    rf"(?:\s*\(\s*(?P<tcol>{_ID})\s*\))?",
     re.I,
 )
-_ALTER_UQ_RE = re.compile(
-    r"^ALTER\s+TABLE\s+(?:ONLY\s+)?(?P<src>[^\s(]+)\s+ADD\s+"
-    r"(?:CONSTRAINT\s+[\w$.\-`\"\[\]]+\s+)?UNIQUE\s*\((?P<cols>[^)]+)\)",
+_ACTION_PK_RE = re.compile(
+    rf"^ADD\s+(?:CONSTRAINT\s+{_ID}\s+)?"
+    r"PRIMARY\s+KEY\s*\((?P<cols>[^)]*)\)",
     re.I,
 )
-_REF_RE = re.compile(r"REFERENCES\s+(?P<tgt>[^\s(]+)(?:\s*\(\s*(?P<col>[^\s)]+)\s*\))?", re.I)
+_ACTION_UQ_RE = re.compile(
+    rf"^ADD\s+(?:CONSTRAINT\s+{_ID}\s+)?"
+    rf"UNIQUE\s*(?:(?:INDEX|KEY)\s*(?:(?!(?:USING|NULLS)\b){_ID}\s*)?)?"
+    r"(?:USING\s+\w+\s*)?(?:NULLS\s+(?:NOT\s+)?DISTINCT\s+)?\((?P<cols>[^)]*)\)",
+    re.I,
+)
+_REF_RE = re.compile(
+    rf"REFERENCES\s+(?P<tgt>{_QNAME})"
+    rf"(?:\s*\(\s*(?P<col>{_ID})\s*\))?",
+    re.I,
+)
 _MULTI_WORD_TYPE_RE = re.compile(
     r"^(?P<type>(?:DOUBLE\s+PRECISION|"
     r"CHARACTER\s+VARYING(?:\s*\([^)]*\))?|"
@@ -48,13 +69,77 @@ _MULTI_WORD_TYPE_RE = re.compile(
     r"(?:\s*\[\s*\])*)",
     re.I,
 )
-_TYPE_RE = re.compile(r"^(?P<type>[A-Za-z_][\w$]*(?:\s*\([^)]*\))?(?:\s*\[\s*\])*)")
-_NAME_RE = re.compile(r"^(?P<name>[^\s,]+)")
-_CONSTRAINT_RE = re.compile(r"^CONSTRAINT\s+\S+\s+", re.I)
-_TABLE_CONSTRAINT_SKIP_RE = re.compile(
-    r"^(?:(?:CHECK|EXCLUDE|LIKE|INHERITS)\s*\(|(?:FULLTEXT|SPATIAL)\s+(?:KEY|INDEX)\b|(?:INDEX|KEY)\s+(?:[\w\"`.\[\]]+\s*)?\()",
+_TYPE_ATOM = rf"(?:{_QT}|[A-Za-z_][\w$]*)"
+_TYPE_RE = re.compile(rf"^(?P<type>{_TYPE_ATOM}(?:\.{_TYPE_ATOM})?(?:\s*\([^)]*\))?(?:\s*\[\s*\])*)")
+_NAME_RE = re.compile(rf"^(?P<name>{_ID})")
+_CONSTRAINT_RE = re.compile(rf"^CONSTRAINT\s+{_ID}\s+", re.I)
+_PRIMARY_CONSTRAINT_RE = re.compile(r"^PRIMARY\s+KEY\s*\(", re.I)
+_UNIQUE_CONSTRAINT_RE = re.compile(
+    rf"^UNIQUE\s*(?:(?:INDEX|KEY)\s*(?:(?!(?:USING|NULLS)\b){_ID}\s*)?)?"
+    r"(?:USING\s+\w+\s*)?(?:NULLS\s+(?:NOT\s+)?DISTINCT\s+)?\(",
     re.I,
 )
+_FOREIGN_CONSTRAINT_RE = re.compile(r"^FOREIGN\s+KEY\b", re.I)
+_FK_COLS_RE = re.compile(r"^FOREIGN\s+KEY\s*\(([^)]*)\)", re.I)
+_INDEX_HEAD_RE = re.compile(r"^(?:INDEX|KEY)\s+", re.I)
+_USING_METHOD_RE = re.compile(r"^USING\s+\w+\s*", re.I)
+_CTAS_RE = re.compile(r"\bAS\s+(?:SELECT|WITH)\b", re.I)
+_CTAS_TAIL_RE = re.compile(r"^AS\s+(?:SELECT|WITH)\b", re.I)
+
+_SQL_TYPE_WORDS = frozenset(
+    {
+        "bigint",
+        "bigserial",
+        "bit",
+        "bool",
+        "boolean",
+        "bytea",
+        "char",
+        "character",
+        "date",
+        "decimal",
+        "double",
+        "float",
+        "int",
+        "int2",
+        "int4",
+        "int8",
+        "integer",
+        "json",
+        "jsonb",
+        "money",
+        "numeric",
+        "real",
+        "serial",
+        "serial2",
+        "serial4",
+        "serial8",
+        "smallint",
+        "smallserial",
+        "text",
+        "time",
+        "timestamp",
+        "timestamptz",
+        "uuid",
+        "varbinary",
+        "varchar",
+        "xml",
+    }
+)
+
+_TABLE_CONSTRAINT_SKIP_RE = re.compile(
+    r"^(?:"
+    r"CHECK\s*\("
+    r"|EXCLUDE\s+(?:USING\b|\()"
+    r"|LIKE\s+(?!(?:" + "|".join(sorted(_SQL_TYPE_WORDS)) + r")\b)\S"
+    r"|INHERITS\s*\("
+    r"|(?:FULLTEXT|SPATIAL)\s+(?:KEY|INDEX)\b"
+    r")",
+    re.I,
+)
+
+_IDENT_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$")
+_DOLLAR_TAG_RE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
 
 
 def _unquote(part: str) -> str:
@@ -65,90 +150,218 @@ def _unquote(part: str) -> str:
     return part
 
 
+def _ident_parts(raw: str) -> list[str]:
+    return [_unquote(p) for p in _IDENT_PART_RE.findall(raw.strip())]
+
+
 def _ident(raw: str) -> str:
-    return ".".join(_unquote(p) for p in raw.strip().split("."))
+    parts = _ident_parts(raw)
+    return ".".join(parts) if parts else _unquote(raw.strip())
+
+
+def _col_ident(raw: str) -> str:
+    """Extract a column identifier from a key/index list item, stripping MySQL prefix lengths like name(191)."""
+    s = raw.strip()
+    m = _NAME_RE.match(s)
+    return _ident(m.group("name")) if m else _ident(s)
+
+
+def _is_mysql_index_defn(defn: str) -> bool:
+    """True when a KEY/INDEX item inside CREATE TABLE is a MySQL index rather than a column named key/index."""
+    m = _INDEX_HEAD_RE.match(defn)
+    if not m:
+        return False
+    rest = defn[m.end() :].lstrip()
+    if not rest:
+        return False
+    mu0 = _USING_METHOD_RE.match(rest)
+    if mu0:
+        rest = rest[mu0.end() :].lstrip()
+    if rest.startswith("("):
+        return _paren_body(rest) is not None
+    mt = _NAME_RE.match(rest)
+    if not mt:
+        return False
+    tok = _unquote(mt.group("name")).lower()
+    if tok in _SQL_TYPE_WORDS:
+        return False
+    after = rest[mt.end() :].lstrip()
+    mu = _USING_METHOD_RE.match(after)
+    if mu:
+        after = after[mu.end() :].lstrip()
+    if not after.startswith("("):
+        return False
+    body = _paren_body(after)
+    if body is None:
+        return False
+    # Parameterized SQL types like `key bpchar(3)` or `key interval(6)` put numeric length args in (...).
+    return not re.match(r"^\s*\d", body)
+
+
+def _dollar_quote_end(text: str, start: int) -> int | None:
+    """If a dollar-quote delimiter ($$ or $tag$) starts at text[start], return index just past its close."""
+    m = _DOLLAR_TAG_RE.match(text, start)
+    if not m:
+        return None
+    delim = m.group(0)
+    close = text.find(delim, m.end())
+    if close < 0:
+        return None
+    return close + len(delim)
+
+
+def _is_e_string(text: str, i: int) -> bool:
+    """True when text[i:] starts an E'...' / e'...' escape string literal."""
+    return (
+        text[i] in ("E", "e")
+        and i + 1 < len(text)
+        and text[i + 1] == "'"
+        and (i == 0 or text[i - 1] not in _IDENT_CHARS)
+    )
+
+
+def _sq_end(text: str, start: int, *, escape_backslash: bool) -> int:
+    """End index (exclusive) of a '...' literal whose body begins at start."""
+    i, n = start, len(text)
+    while i < n:
+        c = text[i]
+        if escape_backslash and c == "\\":
+            i += 2
+            continue
+        if c == "'":
+            if i + 1 < n and text[i + 1] == "'":
+                i += 2
+                continue
+            return i + 1
+        i += 1
+    return n
+
+
+def _dq_end(text: str, start: int, delim: str) -> int:
+    """End index (exclusive) of a quoted-identifier run whose body begins at start."""
+    i, n = start, len(text)
+    while i < n:
+        c = text[i]
+        if c == delim:
+            if i + 1 < n and text[i + 1] == delim:
+                i += 2
+                continue
+            return i + 1
+        i += 1
+    return n
+
+
+def _copy_literal(sql: str, i: int, out: list[str], *, escape_backslash: bool, delim: str = "'") -> int:
+    """Append a quoted literal/identifier body (starting at i) to out verbatim; return index after its close."""
+    n = len(sql)
+    while i < n:
+        c = sql[i]
+        out.append(c)
+        if escape_backslash and c == "\\":
+            if i + 1 < n:
+                out.append(sql[i + 1])
+                i += 2
+                continue
+            i += 1
+            continue
+        if c == delim:
+            if i + 1 < n and sql[i + 1] == delim:
+                out.append(delim)
+                i += 2
+                continue
+            i += 1
+            break
+        i += 1
+    return i
 
 
 def _strip_comments(sql: str) -> str:
     out: list[str] = []
-    i, n, quote, esc_backslash = 0, len(sql), "", False
+    i, n = 0, len(sql)
+    line_start = True
     while i < n:
         ch = sql[i]
-        if quote:
-            out.append(ch)
-            if esc_backslash and ch == "\\":
-                if i + 1 < n:
-                    out.append(sql[i + 1])
-                    i += 2
-                    continue
-                i += 1
+        if ch == "$" and (i == 0 or sql[i - 1] not in _IDENT_CHARS):
+            end = _dollar_quote_end(sql, i)
+            if end is not None:
+                chunk = sql[i:end]
+                out.append(chunk)
+                line_start = "\n" in chunk and chunk.rsplit("\n", 1)[1].strip() == ""
+                i = end
                 continue
-            if ch == quote:
-                if i + 1 < n and sql[i + 1] == quote:
-                    out.append(quote)
-                    i += 2
-                    continue
-                quote = ""
-                esc_backslash = False
+            out.append(ch)
+            line_start = False
             i += 1
             continue
-        if ch in ("E", "e") and i + 1 < n and sql[i + 1] == "'":
-            quote = "'"
-            esc_backslash = True
-            out.append(ch)
+        if _is_e_string(sql, i):
+            out.append("E'")
+            i = _copy_literal(sql, i + 2, out, escape_backslash=True)
+            line_start = False
+            continue
+        if ch == "'":
             out.append("'")
-            i += 2
+            i = _copy_literal(sql, i + 1, out, escape_backslash=False)
+            line_start = False
             continue
-        if ch in "'\"`":
-            quote = ch
-            esc_backslash = False
+        if ch in ('"', "`"):
             out.append(ch)
-            i += 1
+            i = _copy_literal(sql, i + 1, out, escape_backslash=False, delim=ch)
+            line_start = False
             continue
         if ch == "-" and i + 1 < n and sql[i + 1] == "-":
             while i < n and sql[i] != "\n":
                 i += 1
             continue
-        if ch == "/" and i + 1 < n and sql[i + 1] == "*":
-            i += 2
-            while i < n and not (sql[i] == "*" and i + 1 < n and sql[i + 1] == "/"):
+        if ch == "#" and line_start and sql[i + 1 : i + 2] not in (">", "-"):
+            while i < n and sql[i] != "\n":
                 i += 1
-            i += 2
+            continue
+        if ch == "/" and i + 1 < n and sql[i + 1] == "*":
+            depth = 0
+            while i < n:
+                if sql[i] == "/" and i + 1 < n and sql[i + 1] == "*":
+                    depth += 1
+                    i += 2
+                elif sql[i] == "*" and i + 1 < n and sql[i + 1] == "/":
+                    depth -= 1
+                    i += 2
+                    if depth == 0:
+                        break
+                else:
+                    i += 1
             out.append(" ")
             continue
         out.append(ch)
+        if ch == "\n":
+            line_start = True
+        elif ch not in (" ", "\t", "\r"):
+            line_start = False
         i += 1
     return "".join(out)
 
 
 def _scan_split(text: str, sep: str) -> list[str]:
-    """Split on sep at parenthesis depth 0 while respecting standard SQL quotes."""
+    """Split on sep at parenthesis depth 0 while respecting quotes and dollar-quoted strings."""
     out: list[str] = []
-    depth, quote, esc_backslash, start = 0, "", False, 0
+    depth, start = 0, 0
     i, n = 0, len(text)
     while i < n:
         ch = text[i]
-        if quote:
-            if esc_backslash and ch == "\\":
-                i += 2
+        if ch == "$" and (i == 0 or text[i - 1] not in _IDENT_CHARS):
+            end = _dollar_quote_end(text, i)
+            if end is not None:
+                i = end
                 continue
-            if ch == quote:
-                if i + 1 < n and text[i + 1] == quote:
-                    i += 2
-                    continue
-                quote = ""
-                esc_backslash = False
-            i += 1
+        elif _is_e_string(text, i):
+            i = _sq_end(text, i + 2, escape_backslash=True)
             continue
-        if ch in ("E", "e") and i + 1 < n and text[i + 1] == "'":
-            quote = "'"
-            esc_backslash = True
-            i += 2
+        elif ch == "'":
+            i = _sq_end(text, i + 1, escape_backslash=False)
             continue
-        if ch in "'\"`":
-            quote = ch
-            esc_backslash = False
-        elif ch == "(":
+        elif ch in ('"', "`"):
+            i = _dq_end(text, i + 1, ch)
+            continue
+        if ch == "(":
             depth += 1
         elif ch == ")":
             depth -= 1
@@ -160,55 +373,123 @@ def _scan_split(text: str, sep: str) -> list[str]:
     return [p.strip() for p in out if p.strip()]
 
 
-def _paren_body(text: str) -> str | None:
-    depth, quote, esc_backslash, start = 0, "", False, -1
+def _paren_span(text: str) -> tuple[int, int] | None:
+    depth, start = 0, -1
     i, n = 0, len(text)
     while i < n:
         ch = text[i]
-        if quote:
-            if esc_backslash and ch == "\\":
-                i += 2
+        if ch == "$" and (i == 0 or text[i - 1] not in _IDENT_CHARS):
+            end = _dollar_quote_end(text, i)
+            if end is not None:
+                i = end
                 continue
-            if ch == quote:
-                if i + 1 < n and text[i + 1] == quote:
-                    i += 2
-                    continue
-                quote = ""
-                esc_backslash = False
-            i += 1
+        elif _is_e_string(text, i):
+            i = _sq_end(text, i + 2, escape_backslash=True)
             continue
-        if ch in ("E", "e") and i + 1 < n and text[i + 1] == "'":
-            quote = "'"
-            esc_backslash = True
-            i += 2
+        elif ch == "'":
+            i = _sq_end(text, i + 1, escape_backslash=False)
             continue
-        if ch in "'\"`":
-            quote = ch
-            esc_backslash = False
-        elif ch == "(":
+        elif ch in ('"', "`"):
+            i = _dq_end(text, i + 1, ch)
+            continue
+        if ch == "(":
             depth += 1
             if depth == 1:
                 start = i
         elif ch == ")":
             depth -= 1
             if depth == 0:
-                return text[start + 1 : i]
+                return start, i
         i += 1
     return None
 
 
+def _paren_body(text: str) -> str | None:
+    span = _paren_span(text)
+    return text[span[0] + 1 : span[1]] if span is not None else None
+
+
+def _mask_string_literals(text: str) -> str:
+    """Blank out '...', E'...', $$...$$ and $tag$...$tag$ literals, preserving length and boundaries."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "$" and (i == 0 or text[i - 1] not in _IDENT_CHARS):
+            end = _dollar_quote_end(text, i)
+            if end is not None:
+                for j in range(i, end):
+                    out[j] = " "
+                i = end
+                continue
+            i += 1
+            continue
+        if _is_e_string(text, i):
+            esc = True
+            open_end = i + 2
+        elif ch == "'":
+            esc = False
+            open_end = i + 1
+        else:
+            i += 1
+            continue
+        for k in range(i, open_end):
+            out[k] = " "
+        i = open_end
+        while i < n:
+            c = text[i]
+            out[i] = " "
+            if esc and c == "\\":
+                if i + 1 < n:
+                    out[i + 1] = " "
+                    i += 2
+                else:
+                    i += 1
+                continue
+            if c == "'":
+                if i + 1 < n and text[i + 1] == "'":
+                    out[i + 1] = " "
+                    i += 2
+                    continue
+                i += 1
+                break
+            i += 1
+    return "".join(out)
+
+
 def _strip_paren_clauses(text: str) -> str:
-    """Remove parenthesized expressions (e.g. CHECK (x IS NOT NULL)) before keyword scanning."""
+    """Remove parenthesized expressions (quote-aware) so keywords inside them cannot leak."""
     out: list[str] = []
     depth = 0
-    for ch in text:
+    quote = ""
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if quote:
+            if ch == quote:
+                if i + 1 < n and text[i + 1] == quote:
+                    i += 2
+                    continue
+                quote = ""
+            i += 1
+            continue
+        if ch in ("'", '"', "`"):
+            quote = ch
+            i += 1
+            continue
         if ch == "(":
             depth += 1
         elif ch == ")" and depth > 0:
             depth -= 1
         elif depth == 0:
             out.append(ch)
+        i += 1
     return "".join(out)
+
+
+def _strip_literals_and_parens(text: str) -> str:
+    """Blank string literals, then strip parenthesized clauses; safe for keyword scanning."""
+    return _strip_paren_clauses(_mask_string_literals(text))
 
 
 def _parse_column(defn: str) -> ERColumn | None:
@@ -221,11 +502,12 @@ def _parse_column(defn: str) -> ERColumn | None:
     col_type = re.sub(r"\s+", " ", _ident(mt.group("type"))) if mt else "unknown"
     if mt:
         rest = rest[mt.end() :]
+    masked = _mask_string_literals(rest)
     fk: str | None = None
-    mr = _REF_RE.search(rest)
+    mr = _REF_RE.search(masked)
     if mr:
         fk = _ident(mr.group("tgt"))
-    flat_upper = _strip_paren_clauses(rest).upper()
+    flat_upper = _strip_literals_and_parens(rest).upper()
     is_pk = bool(re.search(r"\bPRIMARY\s+KEY\b", flat_upper))
     is_not_null = bool(re.search(r"\bNOT\s+NULL\b", flat_upper))
     is_unique = bool(re.search(r"\bUNIQUE\b", flat_upper))
@@ -239,11 +521,20 @@ def _parse_column(defn: str) -> ERColumn | None:
     )
 
 
+def _match_col_name(cols: list[ERColumn], target: str) -> str | None:
+    for c in cols:
+        if c.name == target:
+            return c.name
+    ci = [c.name for c in cols if c.name.lower() == target.lower()]
+    return ci[0] if len(ci) == 1 else None
+
+
 def _parse_table(name_raw: str, body: str, warnings: list[str]) -> ERTable:
-    name = _ident(name_raw)
-    schema = ""
-    if "." in name:
-        schema, _, name = name.rpartition(".")
+    parts = _ident_parts(name_raw)
+    if len(parts) >= 2:
+        schema, name = ".".join(parts[:-1]), parts[-1]
+    else:
+        schema, name = "", (parts[0] if parts else _ident(name_raw))
     cols: list[ERColumn] = []
     fks: list[tuple[str, str]] = []
     for defn in _scan_split(body, ","):
@@ -255,31 +546,40 @@ def _parse_table(name_raw: str, body: str, warnings: list[str]) -> ERTable:
             if not m:
                 warnings.append(f"unparsable constraint in {name}: {defn[:60]!r}")
                 continue
-            defn = defn[m.end() :]
-            if _TABLE_CONSTRAINT_SKIP_RE.match(defn):
+            defn = defn[m.end() :].strip()
+            if not defn or _TABLE_CONSTRAINT_SKIP_RE.match(defn):
                 continue
             head = defn.split(None, 1)[0].upper()
-        if head == "PRIMARY":
-            mm = re.search(r"\(([^)]*)\)", defn)
-            for cname in mm.group(1).split(",") if mm else []:
-                cname = _ident(cname.strip())
-                if cname:
-                    cols = [replace(c, pk=True, nullable=False) if c.name == cname else c for c in cols]
+        if head == "PRIMARY" and _PRIMARY_CONSTRAINT_RE.match(defn):
+            mm = _paren_body(defn)
+            for pname in (c for c in (_col_ident(x) for x in _scan_split(mm or "", ",")) if c):
+                matched = _match_col_name(cols, pname)
+                if matched is not None:
+                    cols = [replace(col, pk=True, nullable=False) if col.name == matched else col for col in cols]
             continue
-        if head == "UNIQUE":
-            mm = re.search(r"\(([^)]*)\)", defn)
-            for cname in mm.group(1).split(",") if mm else []:
-                cname = _ident(cname.strip())
-                if cname:
-                    cols = [replace(c, unique=True) if c.name == cname else c for c in cols]
+        if head == "UNIQUE" and _UNIQUE_CONSTRAINT_RE.match(defn):
+            mm = _paren_body(defn)
+            uq_cols = [c for c in (_col_ident(x) for x in _scan_split(mm or "", ",")) if c]
+            if len(uq_cols) == 1:
+                matched = _match_col_name(cols, uq_cols[0])
+                if matched is not None:
+                    cols = [replace(col, unique=True) if col.name == matched else col for col in cols]
             continue
-        if head == "FOREIGN":
-            mf = re.match(r"FOREIGN\s+KEY\s*\(\s*([^\s)]+)\s*\)\s*", defn, re.I)
-            mr = _REF_RE.search(defn) if mf else None
+        if head == "FOREIGN" and _FOREIGN_CONSTRAINT_RE.match(defn):
+            mf = _FK_COLS_RE.match(defn)
+            mr = _REF_RE.search(_mask_string_literals(defn))
             if mf and mr:
-                fks.append((_ident(mf.group(1)), _ident(mr.group("tgt"))))
+                fk_cols = [c for c in (_col_ident(x) for x in _scan_split(mf.group(1), ",")) if c]
+                if len(fk_cols) == 1:
+                    fks.append((fk_cols[0], _ident(mr.group("tgt"))))
+                elif fk_cols:
+                    warnings.append(f"table {name}: composite FOREIGN KEY ({', '.join(fk_cols)}) ignored")
+                else:
+                    warnings.append(f"unparsable FK constraint in {name}: {defn[:60]!r}")
             else:
                 warnings.append(f"unparsable FK constraint in {name}: {defn[:60]!r}")
+            continue
+        if head in ("KEY", "INDEX") and _is_mysql_index_defn(defn):
             continue
         col = _parse_column(defn)
         if col is None:
@@ -288,8 +588,9 @@ def _parse_table(name_raw: str, body: str, warnings: list[str]) -> ERTable:
         cols.append(col)
 
     for col_name, tgt_full in fks:
-        if any(c.name == col_name for c in cols):
-            cols = [replace(c, fk=tgt_full) if c.name == col_name else c for c in cols]
+        matched = _match_col_name(cols, col_name)
+        if matched is not None:
+            cols = [replace(c, fk=tgt_full) if c.name == matched else c for c in cols]
         else:
             warnings.append(f"table-level FK column {col_name!r} not found in {name}")
     return ERTable(name=name, columns=cols, schema=schema)
@@ -304,7 +605,9 @@ def parse_ddl(
     warn_list = warnings if warnings is not None else []
     tables: list[ERTable] = []
     by_full: dict[str, int] = {}
+    by_full_ci: dict[str, int] = {}
     by_bare: dict[str, list[int]] = {}
+    by_bare_ci: dict[str, list[int]] = {}
     alter_fks: list[tuple[str, str, str]] = []
     alter_pks: list[tuple[str, list[str]]] = []
     alter_uqs: list[tuple[str, list[str]]] = []
@@ -312,10 +615,20 @@ def parse_ddl(
     for stmt in _scan_split(_strip_comments(sql_text), ";"):
         mc = _CREATE_RE.match(stmt)
         if mc:
-            body = _paren_body(stmt)
-            if body is None:
+            masked_stmt = _mask_string_literals(stmt)
+            m_as = _CTAS_RE.search(masked_stmt)
+            if m_as is not None:
+                first_paren = masked_stmt.find("(")
+                if first_paren < 0 or m_as.start() < first_paren:
+                    continue
+            span = _paren_span(stmt)
+            if span is None:
                 warn_list.append(f"unbalanced parentheses in CREATE TABLE {mc.group('name')!r}")
                 continue
+            tail_masked = _mask_string_literals(stmt[span[1] + 1 :]).strip()
+            if _CTAS_TAIL_RE.match(tail_masked):
+                continue
+            body = stmt[span[0] + 1 : span[1]]
             t = _parse_table(mc.group("name"), body, warn_list)
             full_key = f"{t.schema}.{t.name}" if t.schema else t.name
             if full_key in by_full:
@@ -323,34 +636,55 @@ def parse_ddl(
                 continue
             idx = len(tables)
             by_full[full_key] = idx
+            by_full_ci.setdefault(full_key.lower(), idx)
             by_bare.setdefault(t.name, []).append(idx)
+            by_bare_ci.setdefault(t.name.lower(), []).append(idx)
             tables.append(t)
             continue
-        ma = _ALTER_FK_RE.match(stmt)
+        ma = _ALTER_HEAD_RE.match(stmt)
         if ma:
-            alter_fks.append((_ident(ma.group("src")), _ident(ma.group("col")), _ident(ma.group("tgt"))))
+            src = _ident(ma.group("src"))
+            for action in _scan_split(ma.group("actions"), ","):
+                mfk = _ACTION_FK_RE.match(action)
+                if mfk:
+                    fk_cols = [c for c in (_ident(x) for x in _scan_split(mfk.group("cols"), ",")) if c]
+                    if len(fk_cols) == 1:
+                        alter_fks.append((src, fk_cols[0], _ident(mfk.group("tgt"))))
+                    elif fk_cols:
+                        warn_list.append(f"ALTER TABLE {src}: composite FOREIGN KEY ({', '.join(fk_cols)}) ignored")
+                    else:
+                        warn_list.append(f"unparsable FOREIGN KEY in ALTER TABLE {src}: {action[:60]!r}")
+                    continue
+                mpk = _ACTION_PK_RE.match(action)
+                if mpk:
+                    pk_cols = [c for c in (_ident(x) for x in _scan_split(mpk.group("cols"), ",")) if c]
+                    alter_pks.append((src, pk_cols))
+                    continue
+                muq = _ACTION_UQ_RE.match(action)
+                if muq:
+                    uq_cols = [c for c in (_ident(x) for x in _scan_split(muq.group("cols"), ",")) if c]
+                    alter_uqs.append((src, uq_cols))
             continue
-        mpk = _ALTER_PK_RE.match(stmt)
-        if mpk:
-            cols_list = [_ident(c.strip()) for c in mpk.group("cols").split(",") if c.strip()]
-            alter_pks.append((_ident(mpk.group("src")), cols_list))
-            continue
-        muq = _ALTER_UQ_RE.match(stmt)
-        if muq:
-            cols_list = [_ident(c.strip()) for c in muq.group("cols").split(",") if c.strip()]
-            alter_uqs.append((_ident(muq.group("src")), cols_list))
 
     def _lookup_idx(full: str, *, default_schema: str = "") -> int | None:
         if full in by_full:
             return by_full[full]
+        low = full.lower()
+        if low in by_full_ci:
+            return by_full_ci[low]
         if "." not in full and default_schema:
             qualified = f"{default_schema}.{full}"
             if qualified in by_full:
                 return by_full[qualified]
+            if qualified.lower() in by_full_ci:
+                return by_full_ci[qualified.lower()]
         bare = full.rpartition(".")[2] if "." in full else full
         matches = by_bare.get(bare, [])
         if len(matches) == 1:
             return matches[0]
+        ci_matches = by_bare_ci.get(bare.lower(), [])
+        if len(ci_matches) == 1:
+            return ci_matches[0]
         return None
 
     def _tkey(tbl: ERTable) -> str:
@@ -362,7 +696,7 @@ def parse_ddl(
             warn_list.append(f"ALTER TABLE PK source {src_raw!r} unknown: skipped")
             continue
         src = tables[s_idx]
-        pk_set = set(pk_cols)
+        pk_set = {m for p in pk_cols if (m := _match_col_name(src.columns, p)) is not None}
         tables[s_idx] = replace(
             src,
             columns=[replace(c, pk=True, nullable=False) if c.name in pk_set else c for c in src.columns],
@@ -373,12 +707,15 @@ def parse_ddl(
         if s_idx is None:
             warn_list.append(f"ALTER TABLE UNIQUE source {src_raw!r} unknown: skipped")
             continue
+        if len(uq_cols) != 1:
+            continue
         src = tables[s_idx]
-        uq_set = set(uq_cols)
-        tables[s_idx] = replace(
-            src,
-            columns=[replace(c, unique=True) if c.name in uq_set else c for c in src.columns],
-        )
+        matched = _match_col_name(src.columns, uq_cols[0])
+        if matched is not None:
+            tables[s_idx] = replace(
+                src,
+                columns=[replace(c, unique=True) if c.name == matched else c for c in src.columns],
+            )
 
     # Apply ALTER TABLE foreign keys back onto ERTable columns so FK badges render.
     for src_raw, col_name, tgt_full in alter_fks:
@@ -387,10 +724,11 @@ def parse_ddl(
             warn_list.append(f"ALTER TABLE source {src_raw!r} unknown: skipped")
             continue
         src = tables[s_idx]
-        if not any(c.name == col_name for c in src.columns):
+        matched = _match_col_name(src.columns, col_name)
+        if matched is None:
             warn_list.append(f"ALTER TABLE {src_raw}.{col_name}: column not found: skipped")
             continue
-        updated_cols = [replace(c, fk=tgt_full) if (c.name == col_name and not c.fk) else c for c in src.columns]
+        updated_cols = [replace(c, fk=tgt_full) if (c.name == matched and not c.fk) else c for c in src.columns]
         tables[s_idx] = replace(src, columns=updated_cols)
 
     relations: list[tuple[str, str, str, str, str]] = []

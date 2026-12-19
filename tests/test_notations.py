@@ -283,6 +283,206 @@ class NotationTests(unittest.TestCase):
                 )
             self.assertEqual(rc, 0)
 
+    def test_ddl_string_literals_composite_unique_comments_and_reserved_columns(self) -> None:
+        sql = """
+        # MySQL single-line comment
+        ## MySQL section comment
+        /* outer /* nested block comment */ still commented */
+        CREATE FUNCTION noop() RETURNS void AS $$
+        BEGIN
+            PERFORM 'CREATE TABLE fake (id INT);';
+        END;
+        $$ LANGUAGE plpgsql;
+
+        CREATE TABLE summary AS SELECT 1 AS id;
+        CREATE TABLE summary_cols (a, b) AS SELECT 1, 2;
+
+        CREATE TABLE public.users (
+            id UUID PRIMARY KEY,
+            key VARCHAR(255) NOT NULL UNIQUE,
+            index INTEGER DEFAULT 0,
+            primary BOOLEAN DEFAULT false,
+            unique BOOLEAN DEFAULT false,
+            payload JSONB,
+            ext_id TEXT GENERATED ALWAYS AS (payload #>> '{ext,id}') STORED,
+            status public.user_status DEFAULT 'NOT NULL PRIMARY KEY UNIQUE REFERENCES fake(id)',
+            paren_default TEXT DEFAULT '(' NOT NULL,
+            bio TEXT DEFAULT $$a; b) NOT NULL$$,
+            email VARCHAR(255) NOT NULL,
+            login VARCHAR(128) NOT NULL,
+            handle VARCHAR(128) NOT NULL,
+            KEY idx_status (status(32)) COMMENT 'prefix index',
+            KEY idx_inv (index) INVISIBLE,
+            INDEX USING BTREE (payload),
+            UNIQUE KEY (email),
+            UNIQUE INDEX USING BTREE (login),
+            UNIQUE KEY uq_handle USING BTREE (handle(64)),
+            EXCLUDE USING gist (id WITH =),
+            LIKE template_users INCLUDING ALL
+        );
+
+        CREATE TABLE public."order items" (
+            "item id" UUID PRIMARY KEY,
+            tenant_id UUID NOT NULL,
+            user_id UUID NOT NULL,
+            UNIQUE (tenant_id, user_id)
+        );
+
+        ALTER TABLE IF EXISTS public."order items"
+            ADD CONSTRAINT fk_items_user FOREIGN KEY (user_id) REFERENCES public.Users(id),
+            ADD CONSTRAINT uq_items_composite UNIQUE (tenant_id, user_id);
+        """
+        warnings: list[str] = []
+        tables, relations = ddl_to_drawio.parse_ddl(sql, warnings=warnings)
+        self.assertEqual(warnings, [])
+        self.assertEqual([(t.schema, t.name) for t in tables], [("public", "users"), ("public", "order items")])
+
+        ucols = {c.name: c for c in tables[0].columns}
+        for col_name in (
+            "id",
+            "key",
+            "index",
+            "primary",
+            "unique",
+            "payload",
+            "ext_id",
+            "status",
+            "paren_default",
+            "bio",
+            "email",
+            "login",
+            "handle",
+        ):
+            self.assertIn(col_name, ucols)
+        self.assertNotIn("KEY", ucols)
+        self.assertNotIn("UNIQUE", ucols)
+        self.assertTrue(ucols["email"].unique)
+        self.assertTrue(ucols["login"].unique)
+        self.assertTrue(ucols["handle"].unique)
+        self.assertEqual(ucols["status"].col_type, "public.user_status")
+        self.assertTrue(ucols["status"].nullable)
+        self.assertFalse(ucols["status"].pk)
+        self.assertFalse(ucols["status"].unique)
+        self.assertIsNone(ucols["status"].fk)
+        self.assertFalse(ucols["paren_default"].nullable)
+        self.assertTrue(ucols["bio"].nullable)
+
+        icols = {c.name: c for c in tables[1].columns}
+        self.assertIn("item id", icols)
+        # Composite UNIQUE(tenant_id, user_id) must NOT mark user_id as single-column unique (cardinality stays 0..*).
+        self.assertFalse(icols["user_id"].unique)
+        self.assertEqual(relations, [("public.order items", "public.users", "0..*", "1", "user_id")])
+
+    def test_c4_and_sequence_kind_dash_and_sequence_geometry_layering(self) -> None:
+        import xml.etree.ElementTree as ET
+
+        c4 = C4Diagram("DashTest", width=900, height=400, id_seed="c4-dash", include_user_config=False)
+        a = c4.container(40, 120, 200, 100, "API", "Go", "Gateway")
+        b = c4.container(400, 120, 200, 100, "Queue", "NATS", "Broker")
+        edge_id = c4.rel(a, b, "Publishes", "Async", kind="dash")
+        c4_book = drawio_kit.DiagramBook()
+        c4_book.add_page(c4.page)
+
+        seq = SequenceDiagram("SeqDash", id_seed="seq-dash", include_user_config=False)
+        seq.actor("a", "Client")
+        seq.actor("b", "Worker")
+        seq.message("a", "b", "Line one\nLine two", kind="dash", activate_target=True)
+        seq.message("b", "b", "Self check", activate_target=True, deactivate_source=True)
+        seq.begin_frame("alt", "[ok]")
+        seq.message("b", "a", "200 OK", reply=True, deactivate_source=True)
+        seq.else_section("[fail]")
+        seq.message("b", "a", "500 Error", reply=True)
+        seq.end_frame()
+        book = seq.build_book()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            c4_path = Path(tmp) / "c4_dash.drawio"
+            c4_book.write(c4_path)
+            c4_root = ET.parse(c4_path).getroot()
+            c4_edge = next(el for el in c4_root.iter("mxCell") if el.attrib.get("id") == edge_id)
+            self.assertIn("dashed=1", c4_edge.attrib.get("style", ""))
+
+            path = Path(tmp) / "seq_dash.drawio"
+            book.write(path)
+            seq_root = ET.parse(path).getroot()
+            cells = list(seq_root.iter("mxCell"))
+            # First arrow edge (not a vertical arrowless lifeline) must carry dashed=1 from kind="dash".
+            arrow_edges = [
+                c for c in cells if c.attrib.get("edge") == "1" and "endArrow=none" not in c.attrib.get("style", "")
+            ]
+            self.assertGreaterEqual(len(arrow_edges), 1)
+            self.assertIn("dashed=1", arrow_edges[0].attrib.get("style", ""))
+            # Activation bars must appear AFTER dashed lifelines in XML z-order.
+            lifeline_idxs = [
+                idx
+                for idx, c in enumerate(cells)
+                if c.attrib.get("edge") == "1"
+                and "dashed=1" in c.attrib.get("style", "")
+                and "endArrow=none" in c.attrib.get("style", "")
+            ]
+            bar_idxs = [
+                idx
+                for idx, c in enumerate(cells)
+                if c.attrib.get("vertex") == "1"
+                and not c.attrib.get("value", "")
+                and (geo := c.find("mxGeometry")) is not None
+                and geo.attrib.get("width") == "12"
+            ]
+            self.assertGreaterEqual(len(lifeline_idxs), 2)
+            self.assertGreaterEqual(len(bar_idxs), 1)
+            self.assertGreater(min(bar_idxs), max(lifeline_idxs))
+
+            issues = validate_drawio.validate_file(path, check_no_yo=True, notation="sequence")
+            self.assertEqual(issues, [], f"SeqDash issues: {[i.format() for i in issues]}")
+
+    def test_er_multi_row_span_routing_and_unknown_table_error(self) -> None:
+        tables = [
+            ERTable(f"t{i}", [ERColumn("id", "UUID", pk=True, nullable=False), ERColumn("ref", "UUID")])
+            for i in range(9)
+        ]
+        # Multiple multi-row spans (|r1 - r2| == 2) from row 2 into hub t0 in row 0 plus an
+        # adjacent-row lane in the same gutter must get distinct lanes, distinct ports independent of
+        # declaration order (forward and reversed), zero crossings, and expanded right canvas margin.
+        for order_name, rels in (
+            (
+                "forward",
+                [
+                    ("t7", "t0", "0..*", "1", "ref_b"),
+                    ("t8", "t0", "0..*", "0..1", "ref_c"),
+                    ("t6", "t4", "0..*", "1", "ref_mid"),
+                ],
+            ),
+            (
+                "reversed",
+                [
+                    ("t8", "t0", "0..*", "0..1", "ref_c"),
+                    ("t7", "t0", "0..*", "1", "ref_b"),
+                    ("t6", "t4", "0..*", "1", "ref_mid"),
+                ],
+            ),
+        ):
+            book = ERDiagram.build_from_tables(
+                f"3x3 ER {order_name}",
+                tables,
+                rels,
+                cols=3,
+                id_seed=f"er-3x3-{order_name}",
+                include_user_config=False,
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / f"er3x3-{order_name}.drawio"
+                book.write(path)
+                issues = validate_drawio.validate_file(path, notation="er")
+                self.assertEqual(issues, [], f"ER 3x3 ({order_name}) issues: {[i.format() for i in issues]}")
+
+        with self.assertRaises(KeyError):
+            ERDiagram.build_from_tables(
+                "Bad ER",
+                tables[:2],
+                [("t0", "missing_table", "0..*", "1", "ref")],
+                include_user_config=False,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

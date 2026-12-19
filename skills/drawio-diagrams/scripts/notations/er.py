@@ -276,11 +276,18 @@ class ERDiagram:
             ys.append(acc)
             acc += row_h[r] + gap_y
 
-        width = float(math.ceil((xs[-1] + col_w[-1] + margin_x) / 10) * 10)
+        norm_rels = [(key_lookup.get(s, s), key_lookup.get(t, t), sc, ec, lbl) for s, t, sc, ec, lbl in relations]
+        n_outer_right = sum(
+            1
+            for s, t, *_ in norm_rels
+            if s in grid and t in grid and s != t and grid[s][1] != grid[t][1] and abs(grid[s][0] - grid[t][0]) >= 2
+        )
+        right_margin = max(margin_x, 36 + n_outer_right * 14 + 24)
+        width = float(math.ceil((xs[-1] + col_w[-1] + right_margin) / 10) * 10)
         height = float(math.ceil((ys[-1] + row_h[-1] + bottom_margin) / 10) * 10)
 
         d = cls(title, preset=preset, width=width, height=height, id_seed=id_seed, **kw)
-        d.page.header(title, subtitle=subtitle, x=margin_x, y=18, w=width - 2 * margin_x)
+        d.page.header(title, subtitle=subtitle, x=margin_x, y=18, w=width - margin_x - right_margin)
 
         roles = d.page.preset.get("roles") or {}
         palette_roles = [r for r in ("blue", "teal", "purple", "amber", "slate") if r in roles]
@@ -294,7 +301,6 @@ class ERDiagram:
             d.table(xs[c], ys[r], t, w=sizes[i][0], h=sizes[i][1], role=auto_role)
             boxes[tk] = (xs[c], ys[r], float(sizes[i][0]), float(sizes[i][1]))
 
-        norm_rels = [(key_lookup.get(s, s), key_lookup.get(t, t), sc, ec, lbl) for s, t, sc, ec, lbl in relations]
         cls._route(
             d,
             grid,
@@ -349,11 +355,12 @@ class ERDiagram:
                 adj_v_sides.add((bot_tbl, "top"))
 
         outer_idx = 0
+        outer_right_idx = 0
         self_idx: dict[str, int] = defaultdict(int)
         for rel in relations:
             src, tgt = rel[0], rel[1]
             if src not in grid or tgt not in grid:
-                continue
+                raise KeyError(f"Unknown ER table in relation {src!r} -> {tgt!r}. Declared: {sorted(grid)}")
             if src == tgt:
                 plan.append(("self-loop", rel, self_idx[src]))
                 self_idx[src] += 1
@@ -370,6 +377,20 @@ class ERDiagram:
             elif c1 == c2:
                 plan.append(("col-gap", rel, c1))
                 lane_n[("v", float(c1))] += 1
+            elif abs(r1 - r2) >= 2:
+                # Multi-row span across intermediate rows: route via right perimeter corridor so
+                # the vertical segment never passes through intermediate-row table boxes, and
+                # reserve distinct horizontal lanes in both top and bottom inter-row gutters.
+                r_top, c_top = (r1, c1) if r1 < r2 else (r2, c2)
+                r_bot, c_bot = (r2, c2) if r1 < r2 else (r1, c1)
+                base_top = ys[r_top + 1] - gap_y / 2.0
+                base_bot = ys[r_bot] - gap_y / 2.0
+                lkey_top = ("h", round(base_top, 1))
+                lkey_bot = ("h", round(base_bot, 1))
+                lane_n[lkey_top] += 1
+                lane_n[lkey_bot] += 1
+                plan.append(("outer-right", rel, (c_bot, -c_top, base_top, lkey_top, base_bot, lkey_bot)))
+                outer_right_idx += 1
             else:
                 if r1 == r2:
                     if r1 < rows - 1:
@@ -404,7 +425,33 @@ class ERDiagram:
         seen_pair: dict[tuple[str, str], int] = defaultdict(int)
         seen_lane: dict[tuple[str, float], int] = defaultdict(int)
 
-        for kind, rel, meta in plan:
+        # Order outer-right U-channels concentrically (leftmost bottom table innermost, rightmost outermost)
+        # so multi-row edges into a shared hub never cross on the right perimeter or horizontal gutters.
+        or_entries = [item for item in plan if item[0] == "outer-right"]
+        or_entries.sort(key=lambda item: (item[2][0], item[2][1]))  # type: ignore[index]
+        or_rank: dict[int, int] = {id(item): idx for idx, item in enumerate(or_entries)}
+        or_top_list: dict[tuple[str, float], list[int]] = defaultdict(list)
+        or_bot_list: dict[tuple[str, float], list[int]] = defaultdict(list)
+        or_port_n: dict[tuple[str, str], int] = defaultdict(int)
+        or_top_port_pos: dict[int, int] = {}
+        or_bot_port_pos: dict[int, int] = {}
+        for item in or_entries:
+            s_t, t_t = item[1][0], item[1][1]
+            _, _, _, lk_top, _, lk_bot = item[2]  # type: ignore[misc]
+            or_top_list[lk_top].append(id(item))
+            or_bot_list[lk_bot].append(id(item))
+            r1_t, _ = grid[s_t]
+            r2_t, _ = grid[t_t]
+            top_t, bot_t = (s_t, t_t) if r1_t < r2_t else (t_t, s_t)
+            or_top_port_pos[id(item)] = or_port_n[(top_t, "bottom")]
+            or_port_n[(top_t, "bottom")] += 1
+            or_bot_port_pos[id(item)] = or_port_n[(bot_t, "top")]
+            or_port_n[(bot_t, "top")] += 1
+        or_top_pos = {lk: {iid: idx for idx, iid in enumerate(lst)} for lk, lst in or_top_list.items()}
+        or_bot_pos = {lk: {iid: idx for idx, iid in enumerate(lst)} for lk, lst in or_bot_list.items()}
+
+        for item in plan:
+            kind, rel, meta = item
             src, tgt, s_card, e_card, lbl = rel
             src_id, tgt_id = d.tables[src], d.tables[tgt]
             start, end = d._arrow(s_card), d._arrow(e_card)
@@ -489,6 +536,59 @@ class ERDiagram:
                     dashed=False,
                     extra=extra,
                 )
+            elif kind == "outer-right":
+                assert isinstance(meta, tuple)
+                _, _, base_top, lkey_top, base_bot, lkey_bot = meta
+                or_idx = or_rank[id(item)]
+                sr = d.page.rect(src_id)
+                tr = d.page.rect(tgt_id)
+                r1, _ = grid[src]
+                r2, _ = grid[tgt]
+                src_is_top = r1 < r2
+                top_tbl, bot_tbl = (src, tgt) if src_is_top else (tgt, src)
+                # Concentric U-channel: top-gutter outer-right lanes take top slots (outermost closest to top row);
+                # bottom-gutter outer-right lanes take bottom slots (outermost closest to bottom row).
+                n_top = lane_n[lkey_top]
+                n_bot = lane_n[lkey_bot]
+                step_top = min(14.0, max(8.0, (gap_y - 24.0) / max(1, n_top)))
+                step_bot = min(14.0, max(8.0, (gap_y - 24.0) / max(1, n_bot)))
+                k_top = len(or_top_list[lkey_top])
+                k_bot = len(or_bot_list[lkey_bot])
+                top_slot = (k_top - 1 - or_top_pos[lkey_top][id(item)]) - (n_top - 1) / 2.0
+                bot_slot = (n_bot - k_bot + or_bot_pos[lkey_bot][id(item)]) - (n_bot - 1) / 2.0
+                gutter_top = base_top + top_slot * step_top
+                gutter_bot = base_bot + bot_slot * step_bot
+                right_x = xs[-1] + col_w[-1] + 24.0 + or_idx * 14.0
+
+                top_cnt = or_port_n[(top_tbl, "bottom")]
+                bot_cnt = or_port_n[(bot_tbl, "top")]
+                top_pos = or_top_port_pos[id(item)]
+                bot_pos = or_bot_port_pos[id(item)]
+                fx_top = _clamp(0.65 + (top_pos - (top_cnt - 1) / 2.0) * 0.14)
+                fx_bot = _clamp(0.65 + (bot_pos - (bot_cnt - 1) / 2.0) * 0.14)
+
+                if src_is_top:
+                    ex, en = (fx_top, 1.0), (fx_bot, 0.0)
+                    sx = sr.left + ex[0] * sr.w
+                    tx = tr.left + en[0] * tr.w
+                    pts = [(sx, gutter_top), (right_x, gutter_top), (right_x, gutter_bot), (tx, gutter_bot)]
+                else:
+                    ex, en = (fx_bot, 0.0), (fx_top, 1.0)
+                    sx = sr.left + ex[0] * sr.w
+                    tx = tr.left + en[0] * tr.w
+                    pts = [(sx, gutter_bot), (right_x, gutter_bot), (right_x, gutter_top), (tx, gutter_top)]
+                d.page.edge(
+                    src_id,
+                    tgt_id,
+                    label=lbl,
+                    points=pts,
+                    start=start,
+                    end=end,
+                    dashed=False,
+                    exit_port=ex,
+                    entry_port=en,
+                    extra=extra,
+                )
             elif kind == "outer-bottom":
                 assert isinstance(meta, int)
                 sr = d.page.rect(src_id)
@@ -525,9 +625,12 @@ class ERDiagram:
             else:
                 assert isinstance(meta, tuple)
                 base, lkey = meta
-                off_idx = seen_lane[lkey] - (lane_n[lkey] - 1) / 2.0
+                n_here = lane_n[lkey]
+                step_here = min(14.0, max(8.0, (gap_y - 24.0) / max(1, n_here)))
+                slot_idx = len(or_top_list.get(lkey, ())) + seen_lane[lkey]
+                off_idx = slot_idx - (n_here - 1) / 2.0
                 seen_lane[lkey] += 1
-                lane_y = base + off_idx * 14.0
+                lane_y = base + off_idx * step_here
                 src_side = "bottom" if lane_y >= ys[grid[src][0]] + boxes[src][3] else "top"
                 tgt_side = "bottom" if lane_y >= ys[grid[tgt][0]] + boxes[tgt][3] else "top"
                 _, c1 = grid[src]

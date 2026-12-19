@@ -22,7 +22,7 @@ SITE_DIR = REPO_ROOT / "site"
 CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 
 # Explicit release metadata checked against the top versioned entry in CHANGELOG.md
-RELEASE_VERSION = "1.2.0"
+RELEASE_VERSION = "1.2.1"
 RELEASE_DATE = "2026-12-19"
 DATE_PUBLISHED = "2026-12-04"
 
@@ -154,7 +154,8 @@ COPY = {
                 "validate_drawio.py",
                 "Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), "
                 "edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, "
-                "secrets, and --notation c4|sequence|er checks.",
+                "external image URLs, secrets, and --notation c4|sequence|er. Supports --strict-warnings, "
+                "--check-no-yo, --no-routing-checks, and --json.",
             ),
             (
                 "Exporter",
@@ -211,7 +212,7 @@ COPY = {
             (
                 "commerce-er.webp",
                 1440,
-                780,
+                774,
                 "Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark",
                 "ER / Crow's Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.",
                 "examples/commerce-er.drawio",
@@ -220,7 +221,7 @@ COPY = {
             (
                 "order-sequence.webp",
                 1440,
-                1516,
+                1551,
                 "Checkout payment UML sequence diagram with alt/else retry frame and activation bars",
                 "UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.",
                 "examples/order-sequence.drawio",
@@ -243,6 +244,15 @@ COPY = {
                 "Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.",
                 "examples/editorial-light.drawio",
                 f"{REPO_URL}/blob/main/examples/editorial-light.drawio",
+            ),
+            (
+                "event-pipeline.webp",
+                1440,
+                1323,
+                "Order event pipeline diagram using the default pastel-technical preset",
+                "Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.",
+                "examples/event-pipeline.drawio",
+                f"{REPO_URL}/blob/main/examples/event-pipeline.drawio",
             ),
             (
                 "slide-workflow.webp",
@@ -396,9 +406,10 @@ COPY = {
             (
                 "Валидатор",
                 "validate_drawio.py",
-                "Ловит дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы сквозь узлы "
-                "(EDGE_THROUGH_NODE), сбои слоев (Z_ORDER_VIOLATION), наложения карточек, переполнение текста, "
-                "секреты и правила --notation c4|sequence|er.",
+                "Проверяет структуру XML, дубли ID, висячие стрелки, пересечения линий (EDGE_CROSSING), проходы "
+                "сквозь узлы (EDGE_THROUGH_NODE), порядок слоев (Z_ORDER_VIOLATION), границы холста, наложения, "
+                "переполнение текста, внешние картинки, секреты и --notation c4|sequence|er. Поддерживает "
+                "--strict-warnings, --check-no-yo, --no-routing-checks и --json.",
             ),
             (
                 "Экспортер",
@@ -455,7 +466,7 @@ COPY = {
             (
                 "commerce-er.webp",
                 1440,
-                780,
+                774,
                 "ER-схема базы данных из PostgreSQL DDL в темном пресете editorial-dark",
                 "ER-диаграмма Crow's Foot из SQL DDL (ddl_to_drawio.py и ERDiagram) с метками PK/FK/UQ в пресете editorial-dark.",
                 "examples/commerce-er.drawio",
@@ -464,7 +475,7 @@ COPY = {
             (
                 "order-sequence.webp",
                 1440,
-                1516,
+                1551,
                 "UML-диаграмма последовательности оплаты заказа с фреймом alt/else и полосами активации",
                 "Диаграмма последовательности (SequenceDiagram) с автоподбором ширин, полосами активации, фреймом alt/else и заметкой.",
                 "examples/order-sequence.drawio",
@@ -487,6 +498,15 @@ COPY = {
                 "Светлый пресет editorial-light на теплой бумажной палитре, собранный тем же скриптом.",
                 "examples/editorial-light.drawio",
                 f"{REPO_URL}/blob/main/examples/editorial-light.drawio",
+            ),
+            (
+                "event-pipeline.webp",
+                1440,
+                1323,
+                "Схема пайплайна событий заказов в базовом пресете pastel-technical",
+                "Пресет для техдокументации (pastel-technical) с явными коридорами и привязанными портами.",
+                "examples/event-pipeline.drawio",
+                f"{REPO_URL}/blob/main/examples/event-pipeline.drawio",
             ),
             (
                 "slide-workflow.webp",
@@ -1106,8 +1126,8 @@ def render_llms_txt() -> str:
 
 ### Facts
 - Version `v{RELEASE_VERSION}` (`{RELEASE_DATE}`, MIT license) runs offline on Python 3.10+ standard library modules with optional Pillow for exact TTF font metrics.
-- Three scripts ship in `skills/drawio-diagrams/scripts/`: `drawio_kit.py` (builder, five presets including paired `editorial-light` and `editorial-dark`, and `run_build_cli`), `validate_drawio.py` (pre-export XML, overlap, text overflow, external image, and secret checks), and `drawio_export.py` (Draw.io Desktop CLI export with stdlib artifact verification before transactional replacement).
-- Writes uncompressed UTF-8 XML (`compressed="false"`, `host="Electron"`) with random 20-character diagram and cell IDs so files edit cleanly in Draw.io Desktop and Confluence macros.
+- Ships in `skills/drawio-diagrams/scripts/`: `drawio_kit.py` (builder, five presets including paired `editorial-light` and `editorial-dark`, deterministic `id_seed` and `--preserve-ids`, `fan_out()` / `corridor_route()` / `auto_size_box()`, and `run_build_cli`), modular notation builders in `notations/{{c4,sequence,er}}.py` (`C4Diagram`, `SequenceDiagram`, `ERDiagram`), `ddl_to_drawio.py` (PostgreSQL/SQL DDL to Crow's Foot ER diagrams), `validate_drawio.py` (XML, overlap, text overflow, `EDGE_CROSSING`, `EDGE_THROUGH_NODE`, `Z_ORDER_VIOLATION`, `--no-routing-checks`, `--notation c4|sequence|er`, external image, and secret checks), and `drawio_export.py` (Draw.io Desktop CLI export with stdlib artifact verification before transactional replacement).
+- Writes uncompressed UTF-8 XML (`compressed="false"`, `host="Electron"`) with native 20-character diagram and cell ID prefixes (random by default, or deterministic via `id_seed` and `--preserve-ids`) so files edit cleanly in Draw.io Desktop and Confluence macros.
 - Works around macOS `electron/electron#52815` by launching `/usr/bin/open -a` with a per-run `--drawio-launch=<uuid>` token and `kqueue` `NOTE_EXITSTATUS` tracking, wraps headless Linux runs in `xvfb-run -a`, and detects `draw.io.exe` on Windows.
 - Included in `sickn33/agentic-awesome-skills` (`v22.2.0+`, `aaskills.tech`) and installable via `npx skills add websanya/drawio-diagrams -g` or as a Claude Code plugin.
 

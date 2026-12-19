@@ -121,7 +121,7 @@ Most diagram generators pass nodes to an automatic layout engine and write synth
 `drawio-diagrams` prepares diagrams for manual editing:
 
 1. **Manual layout and non-crossing routing.** Nodes follow data or control flow with explicit corridors, pinned ports via `exitX`, `exitY`, `entryX`, and `entryY`, ordered parallel turns, and elongated bus bars for brokers.
-2. **Native Electron XML.** The builder writes uncompressed UTF-8 XML with `compressed="false"`, `host="Electron"`, a random 20-character diagram ID, and `<rand20>-<n>` cell IDs so files open for editing in Draw.io Desktop and Confluence macros.
+2. **Native Electron XML.** The builder writes uncompressed UTF-8 XML with `compressed="false"`, `host="Electron"`, a native 20-character diagram ID, and `<id20>-<n>` cell IDs (random by default, or stable across rebuilds with `id_seed` or `--preserve-ids`) so files open for editing in Draw.io Desktop and Confluence macros.
 3. **Manual edits preserved with `--export-only`.** Project scripts that call `run_build_cli(...)` support `--build-only`, `--export-only`, and `--pages`. After you edit a label or connector in Draw.io Desktop, run `--export-only` to render PNG, SVG, or PDF without overwriting the XML.
 4. **Cross-platform CLI export.** Calling `/Applications/draw.io.app/Contents/MacOS/draw.io --export` crashes Electron during app registration in [electron/electron#52815](https://github.com/electron/electron/issues/52815). `drawio_export.py` launches Draw.io Desktop through `open -a` with `kqueue` `NOTE_EXITSTATUS` exit-code tracking. It wraps headless Linux runs in `xvfb-run -a`, locates `draw.io.exe` on Windows, and replaces target files through temporary files.
 5. **Static checks and visual review.** Before export, `validate_drawio.py` catches duplicate IDs, dangling edges, invalid geometry, out-of-bounds cells, overlapping cards, text overflow, external images, and credential patterns. You then inspect each rendered PNG visually.
@@ -152,7 +152,7 @@ Keep private or brand palettes out of git in `~/.config/drawio-diagrams/presets.
 
 ## Data handling and security
 
-- **Local execution only.** All three scripts run offline with Python standard library modules and optional local Pillow. They make no network requests, send no telemetry, and upload no user data.
+- **Local execution only.** All included scripts and notation modules run offline with Python standard library modules and optional local Pillow. They make no network requests, send no telemetry, and upload no user data.
 - **Scoped file reads and writes.** Scripts write only to paths you pass on the command line and temporary sibling files during atomic export replacement. Optional home-directory reads are limited to local TTF font files for text measurement and `~/.config/drawio-diagrams/presets.json`, which `DRAWIO_IGNORE_USER_PRESETS=1` disables.
 - **Process handling on macOS.** To avoid `electron/electron#52815`, `drawio_export.py` launches `/usr/bin/open -a <draw.io.app> -g -n -W` with a per-run `--drawio-launch=<uuid>` token and `shell=False`. It queries `pgrep -u <uid>` and `ps -p <pid>` only for that exact `draw.io.app` path and token so `kqueue` can read the exit status. `os.kill` runs only on export timeout and only for that single launch token, leaving interactive Draw.io Desktop windows untouched.
 - **Pre-export safety checks.** `validate_drawio.py` flags credential patterns (`SECRET_DETECTED`) and external non-data-URI image links (`EXTERNAL_IMAGE`) before rendering.

@@ -239,10 +239,10 @@ class SequenceDiagram:
             _nw, nh = self._note_size(item)
             return nh + 20.0
         if isinstance(item, _FrameBlock):
-            total = 34.0  # top badge header space
+            total = 48.0  # top badge header space with clearance before first message label
             for idx, (_cond, body) in enumerate(item.sections):
                 if idx > 0:
-                    total += 28.0  # else divider + condition header
+                    total += 40.0  # else divider + condition header + clearance
                 for child in body:
                     total += self._measure_item_height(child)
             return total + 14.0
@@ -326,42 +326,6 @@ class SequenceDiagram:
             pages.append(cur_page)
         return pages
 
-    def _render_items(
-        self,
-        page: DiagramPage,
-        items: Sequence[object],
-        start_y: float,
-        lifeline_top: float,
-        cx: Sequence[float],
-        actor_ws: Sequence[float],
-        active_set: set[str],
-        bar_starts: dict[str, float],
-        bar_intervals: list[tuple[str, float, float]],
-        *,
-        depth: int = 0,
-    ) -> float:
-        cur_y = start_y
-        for item in items:
-            if isinstance(item, _ActivateStep):
-                if item.active and item.actor not in active_set:
-                    active_set.add(item.actor)
-                    bar_starts[item.actor] = max(lifeline_top + 8.0, cur_y - 12.0)
-                elif not item.active and item.actor in active_set:
-                    active_set.discard(item.actor)
-                    y0 = bar_starts.pop(item.actor, lifeline_top + 8.0)
-                    bar_intervals.append((item.actor, y0, max(y0 + 18.0, cur_y - 6.0)))
-            elif isinstance(item, _MessageStep):
-                self._render_message(page, item, cur_y, cx, active_set, bar_starts, bar_intervals)
-                cur_y += self._measure_item_height(item)
-            elif isinstance(item, _NoteStep):
-                self._render_note(page, item, cur_y, cx)
-                cur_y += self._measure_item_height(item)
-            elif isinstance(item, _FrameBlock):
-                cur_y = self._render_frame(
-                    page, item, cur_y, lifeline_top, cx, actor_ws, active_set, bar_starts, bar_intervals, depth
-                )
-        return cur_y
-
     def build_pages(self) -> list[DiagramPage]:
         """Build one or more DiagramPage instances with strict 4-layer z-order."""
         if self._frame_stack:
@@ -384,8 +348,16 @@ class SequenceDiagram:
         pages: list[DiagramPage] = []
 
         for page_idx, chunk in enumerate(chunks, start=1):
+            first_extra = 0.0
+            for it in chunk:
+                if isinstance(it, _ActivateStep):
+                    continue
+                if isinstance(it, _MessageStep):
+                    first_extra = max(0, len(_normalize_lines(it.label)) - 1) * 16.0
+                break
+            page_first_y = first_step_y + first_extra
             content_h = sum(self._measure_item_height(it) for it in chunk)
-            page_h = float(_snap(first_step_y + max(content_h, 60.0) + bottom_margin, 10))
+            page_h = float(_snap(page_first_y + max(content_h, 60.0) + bottom_margin, 10))
             page_title = self.title if total_pages == 1 else f"{self.title} ({page_idx}/{total_pages})"
             seed = f"{self.id_seed}:p{page_idx}" if self.id_seed else None
 
@@ -430,7 +402,7 @@ class SequenceDiagram:
             bar_starts: dict[str, float] = {k: lifeline_top + 10.0 for k in active_set}
             bar_intervals: list[tuple[str, float, float]] = []
             end_y = self._render_items(
-                page, chunk, first_step_y, lifeline_top, cx, actor_ws, active_set, bar_starts, bar_intervals, depth=0
+                page, chunk, page_first_y, lifeline_top, cx, actor_ws, active_set, bar_starts, bar_intervals, depth=0
             )
 
             # Close any activation bars still open at the bottom of this page.
@@ -438,8 +410,8 @@ class SequenceDiagram:
                 y0 = bar_starts.get(act_key, lifeline_top + 10.0)
                 bar_intervals.append((act_key, y0, max(y0 + 20.0, min(lifeline_bottom - 8.0, end_y))))
 
-            # Render activation bars on bg_frame with container=1 so spanning messages
-            # never trigger EDGE_THROUGH_NODE while keeping bars visually crisp on lifelines.
+            # Render activation bars on nodes layer so vertical dashed lifelines stay cleanly
+            # behind each bar (validate_drawio skips empty narrow activation bars in EDGE_THROUGH_NODE).
             zone_cfg = (self.preset.get("roles") or {}).get("zone", {})
             bar_fill = self.preset.get("legend_fill", zone_cfg.get("fill", "#F1F5F9"))
             bar_stroke = zone_cfg.get("stroke", "#64748B")
@@ -452,8 +424,8 @@ class SequenceDiagram:
                     y0,
                     _BAR_WIDTH,
                     bh,
-                    f"rounded=0;container=1;fillColor={bar_fill};strokeColor={bar_stroke};strokeWidth=1.2;shadow=0;",
-                    layer="bg_frame",
+                    f"rounded=0;fillColor={bar_fill};strokeColor={bar_stroke};strokeWidth=1.2;shadow=0;",
+                    layer="nodes",
                     record_rect=False,
                 )
 
@@ -517,7 +489,7 @@ class SequenceDiagram:
         dst_active = step.dst in active_set
         end_arrow = "open" if (step.reply or step.async_msg) else "block"
         eff_kind = step.kind or ("dash" if step.reply else "flow")
-        eff_dashed = bool(step.reply)
+        eff_dashed: bool | None = True if step.reply else None
 
         if i == j:
             x0 = cx[i] + (_BAR_HALF if src_active else 0.0)
@@ -568,7 +540,8 @@ class SequenceDiagram:
         if step.deactivate_source and step.src in active_set:
             active_set.discard(step.src)
             y0 = bar_starts.pop(step.src, y - 16.0)
-            bar_intervals.append((step.src, y0, y + 6.0))
+            y_end = (y + _SELF_LOOP_H + 6.0) if i == j else (y + 6.0)
+            bar_intervals.append((step.src, y0, y_end))
 
     def _render_note(self, page: DiagramPage, step: _NoteStep, y: float, cx: Sequence[float]) -> None:
         idx = self._actor_index[step.actor]
@@ -615,13 +588,13 @@ class SequenceDiagram:
         badge_fill = self.preset.get("legend_fill", zone_cfg.get("fill", "#F8FAFC"))
         badge_color = zone_cfg.get("font", self.preset.get("text_color", "#1E293B"))
 
-        cur_y = start_y + 24.0
+        cur_y = start_y + 38.0
         dividers: list[tuple[float, str]] = []
         for s_idx, (cond, body) in enumerate(frame.sections):
             if s_idx > 0:
-                div_y = cur_y - 12.0
+                div_y = cur_y - 16.0
                 dividers.append((div_y, cond))
-                cur_y += 28.0
+                cur_y += 40.0
             cur_y = self._render_items(
                 page, body, cur_y, lifeline_top, cx, actor_ws, active_set, bar_starts, bar_intervals, depth=depth + 1
             )

@@ -325,6 +325,82 @@ class ValidateDrawioTests(unittest.TestCase):
         self.assertIn("SEQ_NON_MONOTONIC_Y", seq_codes)
         self.assertNotIn("EDGE_CROSSING", seq_codes)
 
+    def test_exact_rect_segment_distance_and_attached_edge_through_node(self) -> None:
+        # Exact distance from vertical segment (200,50)-(200,99) to wide rect (100,100,400,20) is 1.0px.
+        dist = validate_drawio._dist_rect_to_segment((100.0, 100.0, 400.0, 20.0), (200.0, 50.0), (200.0, 99.0))
+        self.assertAlmostEqual(dist, 1.0, places=6)
+
+        # Attached A -> C passes right through B (only 2px gap between A and B).
+        path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr77" name="TightPass">
+                <mxGraphModel page="1" pageWidth="600" pageHeight="240">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr77-4" value="direct" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr77-1" target="AbCdEfGhIjKlMnOpQr77-3" style="html=1;endArrow=block;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr77-1" value="A" vertex="1" parent="1" style="rounded=1;fillColor=#EFF6FF;strokeColor=#93B4ED;">
+                      <mxGeometry x="40" y="80" width="100" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr77-2" value="B" vertex="1" parent="1" style="rounded=1;fillColor=#FFFBEB;strokeColor=#E9C879;">
+                      <mxGeometry x="142" y="80" width="100" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr77-3" value="C" vertex="1" parent="1" style="rounded=1;fillColor=#ECFDF5;strokeColor=#82C7B4;">
+                      <mxGeometry x="360" y="80" width="100" height="60" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        codes = {i.code for i in validate_drawio.validate_file(path)}
+        self.assertIn("EDGE_THROUGH_NODE", codes)
+
+    def test_notation_guards_do_not_hide_unlabeled_edges_inside_zones_or_near_headers(self) -> None:
+        # Solid zone (container=1) with an unlabeled edge inside and a nearby subtitle must still flag C4.
+        path = self._write_temp(
+            """<?xml version="1.0" encoding="utf-8"?>
+            <mxfile host="Electron" compressed="false">
+              <diagram id="AbCdEfGhIjKlMnOpQr88" name="C4Zone">
+                <mxGraphModel page="1" pageWidth="700" pageHeight="400">
+                  <root>
+                    <mxCell id="0"/>
+                    <mxCell id="1" parent="0"/>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-10" value="" vertex="1" parent="1" style="rounded=1;container=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;">
+                      <mxGeometry x="30" y="60" width="520" height="240" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-11" value="System Title" vertex="1" parent="1" style="text;html=1;fontSize=20;fontStyle=1;strokeColor=none;fillColor=none;">
+                      <mxGeometry x="140" y="100" width="240" height="30" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-12" value="" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr88-1" target="AbCdEfGhIjKlMnOpQr88-2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-13" value="" edge="1" parent="1" source="AbCdEfGhIjKlMnOpQr88-1" target="AbCdEfGhIjKlMnOpQr88-3" style="dashed=1;startArrow=none;endArrow=none;">
+                      <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-1" value="API" vertex="1" parent="1" style="rounded=1;fillColor=#EFF6FF;strokeColor=#93B4ED;">
+                      <mxGeometry x="60" y="100" width="100" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-2" value="DB" vertex="1" parent="1" style="rounded=1;fillColor=#ECFDF5;strokeColor=#82C7B4;">
+                      <mxGeometry x="380" y="100" width="100" height="60" as="geometry"/>
+                    </mxCell>
+                    <mxCell id="AbCdEfGhIjKlMnOpQr88-3" value="Worker" vertex="1" parent="1" style="rounded=1;fillColor=#ECFDF5;strokeColor=#82C7B4;">
+                      <mxGeometry x="60" y="220" width="100" height="60" as="geometry"/>
+                    </mxCell>
+                  </root>
+                </mxGraphModel>
+              </diagram>
+            </mxfile>"""
+        )
+        issues = validate_drawio.validate_file(path, notation="c4")
+        c4_cells = {i.cell_id for i in issues if i.code == "C4_UNLABELED_RELATIONSHIP"}
+        self.assertIn("AbCdEfGhIjKlMnOpQr88-12", c4_cells)
+        # Vertical dashed arrowless edge between attached nodes must NOT be treated as a lifeline.
+        self.assertIn("AbCdEfGhIjKlMnOpQr88-13", c4_cells)
+
 
 if __name__ == "__main__":
     unittest.main()

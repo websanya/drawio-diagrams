@@ -254,7 +254,7 @@ class C4Diagram:
         points: Sequence[tuple[float, float]] = (),
         exit_port: tuple[float, float] | None = None,
         entry_port: tuple[float, float] | None = None,
-        dashed: bool = False,
+        dashed: bool | None = None,
         kind: str | None = None,
         **edge_kwargs,
     ) -> str:
@@ -271,7 +271,7 @@ class C4Diagram:
             label=edge_lines,
             points=points,
             kind=resolved_kind,
-            dashed=dashed if kind is not None else None,
+            dashed=dashed,
             exit_port=exit_port,
             entry_port=entry_port,
             **edge_kwargs,

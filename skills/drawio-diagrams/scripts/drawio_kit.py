@@ -1029,10 +1029,11 @@ class DiagramPage:
         value = "<br>".join(html_escape(line) for line in lines)
         font_style = (1 if bold else 0) + (2 if italic else 0)
         fill_part = f"fillColor={bg};" if bg else "fillColor=none;"
+        stroke_part = "" if "strokeColor=" in extra else "strokeColor=none;"
         style = (
             f"text;html=1;whiteSpace=wrap;fontFamily={self.font};fontSize={font_size};"
             f"fontColor={eff_color};fontStyle={font_style};align={align};verticalAlign=middle;"
-            f"spacing=0;{fill_part}strokeColor=none;shadow=0;{extra}"
+            f"spacing=0;{fill_part}{stroke_part}shadow=0;{extra}"
         )
         return self._append_vertex(value, x, y, w, h, style, layer=layer, record_rect=False)
 
@@ -1140,10 +1141,12 @@ class DiagramPage:
             f"endFill={0 if end in _OPEN_ARROWS else 1}",
             f"startArrow={start}",
             f"startFill={0 if start in _OPEN_ARROWS else 1}",
-            "endSize=8",
-            "startSize=8",
-            f"labelBackgroundColor={eff_label_bg}",
         ]
+        if "endSize=" not in extra:
+            parts.append("endSize=8")
+        if "startSize=" not in extra:
+            parts.append("startSize=8")
+        parts.append(f"labelBackgroundColor={eff_label_bg}")
         if eff_dashed:
             parts.extend(["dashed=1", "dashPattern=6 4"])
         if exit_port is not None:
@@ -1509,8 +1512,10 @@ class DiagramBook:
             return (
                 len(val) >= 16
                 and all(ch in _ID_ALPHABET for ch in val)
-                and any(ch.isdigit() or ch.isupper() for ch in val)
-                and any(ch.islower() for ch in val)
+                and (
+                    any(ch.isdigit() for ch in val)
+                    or (any(ch.isupper() for ch in val) and any(ch.islower() for ch in val))
+                )
             )
 
         entries: list[tuple[str, str, str]] = []

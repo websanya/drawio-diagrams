@@ -283,25 +283,36 @@ def _dist_point_to_segment(pt: tuple[float, float], a: tuple[float, float], b: t
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
+def _dist_segment_to_segment(
+    a1: tuple[float, float], a2: tuple[float, float], b1: tuple[float, float], b2: tuple[float, float]
+) -> float:
+    """Exact minimum Euclidean distance between two line segments."""
+    if _segments_properly_cross(a1, a2, b1, b2, eps=0.0):
+        return 0.0
+    return min(
+        _dist_point_to_segment(a1, b1, b2),
+        _dist_point_to_segment(a2, b1, b2),
+        _dist_point_to_segment(b1, a1, a2),
+        _dist_point_to_segment(b2, a1, a2),
+    )
+
+
 def _dist_rect_to_segment(
     rect: tuple[float, float, float, float], a: tuple[float, float], b: tuple[float, float]
 ) -> float:
-    """Minimum distance from a label rectangle's perimeter/interior to segment a-b."""
+    """Exact minimum Euclidean distance between an axis-aligned rectangle and segment a-b."""
     rx, ry, rw, rh = rect
+    if _point_in_rect(a, rect) or _point_in_rect(b, rect):
+        return 0.0
     if _segment_intersects_rect_interior(a, b, rect, margin=0.0):
         return 0.0
-    pts = (
-        (rx, ry),
-        (rx + rw, ry),
-        (rx, ry + rh),
-        (rx + rw, ry + rh),
-        (rx + rw / 2.0, ry),
-        (rx + rw / 2.0, ry + rh),
-        (rx, ry + rh / 2.0),
-        (rx + rw, ry + rh / 2.0),
-        (rx + rw / 2.0, ry + rh / 2.0),
+    tl, tr, br, bl = (rx, ry), (rx + rw, ry), (rx + rw, ry + rh), (rx, ry + rh)
+    return min(
+        _dist_segment_to_segment(a, b, tl, tr),
+        _dist_segment_to_segment(a, b, tr, br),
+        _dist_segment_to_segment(a, b, br, bl),
+        _dist_segment_to_segment(a, b, bl, tl),
     )
-    return min(_dist_point_to_segment(pt, a, b) for pt in pts)
 
 
 def _segments_properly_cross(
@@ -713,7 +724,11 @@ def validate_file(
                 if parent == "1":
                     all_vertex_rects[cid] = (x, y, w, h)
                 if style_map.get("text") == "1" and plain_val.strip():
-                    label_cells.append((cid, (x, y, w, h), plain_val.strip()))
+                    # Exclude large page headers, framed fragment badges, and zone titles from edge-label matching.
+                    lbl_fs = _try_float(style_map.get("fontSize"), 12.0) or 12.0
+                    has_border = style_map.get("strokeColor", "none") not in ("none", "")
+                    if lbl_fs < 18.0 and not has_border:
+                        label_cells.append((cid, (x, y, w, h), plain_val.strip()))
                 if style_map.get("container") == "1":
                     container_cells.append((cid, (x, y, w, h), style_map.get("dashed") == "1"))
                 if (
@@ -736,8 +751,10 @@ def validate_file(
                 # Track solid non-background, non-zone, non-empty-frame nodes for overlap checking.
                 has_text = bool(plain_val.strip())
                 is_empty_frame = (not has_text) and style_map.get("fillColor", "") in ("none", "")
+                is_narrow_bar = (not has_text) and style_map.get("rounded") == "0" and w <= 16.0 and h >= 16.0
+                is_activation_bar = notation == "sequence" and is_narrow_bar
                 is_bg = _is_background_or_zone(style_map, (x, y, w, h), page_w, page_h, has_text=has_text)
-                if not is_bg and not is_empty_frame:
+                if not is_bg and not is_empty_frame and not is_activation_bar:
                     solid_nodes.append((cid, parent, (x, y, w, h), plain_val.strip()[:30]))
                 if parent == "1" and cid not in ("0", "1") and style_map.get("text") != "1":
                     z_cells.append((cid, "bg" if (is_bg or is_empty_frame) else "node"))
@@ -892,7 +909,12 @@ def validate_file(
                 and style_map.get("startArrow", "none") == "none"
                 and style_map.get("endArrow", "none") == "none"
             )
-            is_lifeline = arrowless_dashed and all(abs(b[0] - a[0]) <= 1.0 for a, b in segs)
+            is_lifeline = (
+                arrowless_dashed
+                and cell.get("source") is None
+                and cell.get("target") is None
+                and all(abs(b[0] - a[0]) <= 1.0 for a, b in segs)
+            )
             is_divider = (
                 arrowless_dashed
                 and cell.get("source") is None
@@ -917,20 +939,43 @@ def validate_file(
             rect for _cid, rect, dashed in container_cells if not dashed and rect[2] >= 60.0 and rect[3] >= 40.0
         ]
         legend_edge_ids: set[str] = set()
+        legend_rects: list[tuple[float, float, float, float]] = []
         for e in routed_edges:
-            if e.source is not None or e.target is not None:
+            if e.source is not None or e.target is not None or len(e.pts) != 2:
                 continue
             p0, p1 = e.pts[0], e.pts[-1]
             mid = ((p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0)
             span = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-            if any(_point_in_rect(mid, r) for r in solid_frame_rects):
-                legend_edge_ids.add(e.cid)
-                continue
-            if len(e.pts) == 2:
-                for _c_cid, c_rect, _dashed in container_cells:
-                    if _point_in_rect(mid, c_rect) and (span <= 70.0 or (abs(p1[1] - p0[1]) < 1.0 and span <= 80.0)):
-                        legend_edge_ids.add(e.cid)
-                        break
+            # Legend sample arrows are short horizontal free-point arrows inside a solid legend frame.
+            if abs(p1[1] - p0[1]) < 1.0 and span <= 70.0:
+                matched_rects = [r for r in solid_frame_rects if _point_in_rect(mid, r)]
+                if matched_rects:
+                    legend_edge_ids.add(e.cid)
+                    for r in matched_rects:
+                        if r not in legend_rects:
+                            legend_rects.append(r)
+
+        # Also filter out legend text, zone titles, and sequence fragment headers from edge-label candidates.
+        edge_label_cells = [
+            (l_cid, l_rect, l_txt)
+            for l_cid, l_rect, l_txt in label_cells
+            if not any(_point_in_rect(_rect_center(l_rect), r) for r in legend_rects)
+            and not any(
+                abs(l_rect[1] - (c_rect[1] + 6.0)) <= 6.0 and _point_in_rect(_rect_center(l_rect), c_rect)
+                for _c_cid, c_rect, c_dashed in container_cells
+                if c_dashed
+            )
+            and not (notation == "sequence" and l_txt.lower().startswith(("alt ", "opt ", "loop ", "par ", "else ")))
+        ]
+
+        lifeline_xs = [e.pts[0][0] for e in routed_edges if e.is_lifeline]
+        activation_bar_ids: set[str] = set()
+        if lifeline_xs:
+            for nid, _nparent, nrect, nlbl in solid_nodes:
+                if not nlbl and nrect[2] <= 16.0 and nrect[3] >= 16.0:
+                    cx = nrect[0] + nrect[2] / 2.0
+                    if any(abs(cx - lx) <= 2.0 for lx in lifeline_xs):
+                        activation_bar_ids.add(nid)
 
         routing_edges = [
             e
@@ -966,9 +1011,12 @@ def validate_file(
             for e in routing_edges:
                 p_first, p_last = e.pts[0], e.pts[-1]
                 for nid, nparent, nrect, nlbl in solid_nodes:
-                    if nparent != "1" or nid == e.source or nid == e.target:
+                    if nparent != "1" or nid == e.source or nid == e.target or nid in activation_bar_ids:
                         continue
-                    if _point_within_rect(p_first, nrect, 3.0) or _point_within_rect(p_last, nrect, 3.0):
+                    # Only treat a node as an implicit endpoint when that edge end is unattached (source/target is None).
+                    if (e.source is None and _point_within_rect(p_first, nrect, 3.0)) or (
+                        e.target is None and _point_within_rect(p_last, nrect, 3.0)
+                    ):
                         continue
                     if any(_segment_intersects_rect_interior(a, b, nrect, margin=2.0) for a, b in e.segments):
                         issues.append(
@@ -1018,7 +1066,7 @@ def validate_file(
                 if e.plain_label:
                     continue
                 best: tuple[float, str] | None = None
-                for l_cid, l_rect, _l_text in label_cells:
+                for l_cid, l_rect, _l_text in edge_label_cells:
                     if l_cid in claimed_c4:
                         continue
                     dist = min(_dist_rect_to_segment(l_rect, a, b) for a, b in e.segments)
@@ -1043,7 +1091,7 @@ def validate_file(
             for e in routing_edges:
                 if not e.plain_label:
                     best = None
-                    for l_cid, l_rect, _l_text in label_cells:
+                    for l_cid, l_rect, _l_text in edge_label_cells:
                         if l_cid in claimed_seq:
                             continue
                         dist = min(_dist_rect_to_segment(l_rect, a, b) for a, b in e.segments)

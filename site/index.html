@@ -134,12 +134,12 @@
       "programmingLanguage": "Python",
       "operatingSystem": "macOS, Linux, Windows",
       "applicationCategory": "DeveloperApplication",
-      "softwareVersion": "1.2.0",
+      "softwareVersion": "1.2.1",
       "datePublished": "2026-12-04",
       "dateModified": "2026-12-19",
       "license": "https://opensource.org/license/mit",
-      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.0",
-      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.0",
+      "downloadUrl": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
+      "releaseNotes": "https://github.com/websanya/drawio-diagrams/releases/tag/v1.2.1",
       "installUrl": "https://skills.sh/websanya/drawio-diagrams/drawio-diagrams",
       "softwareRequirements": "Python 3.10+ standard library. Optional Pillow for exact TTF metrics and Draw.io Desktop for PNG, SVG, and PDF export.",
       "softwareHelp": "https://github.com/websanya/drawio-diagrams/blob/main/skills/drawio-diagrams/SKILL.md",
@@ -250,7 +250,7 @@
       </nav>
 
       <section class="hero">
-        <span class="eyebrow">v1.2.0 · Agent Skill · MIT</span>
+        <span class="eyebrow">v1.2.1 · Agent Skill · MIT</span>
         <h1>Editable .drawio diagrams with zero edge crossings</h1>
         <p class="lead">drawio-diagrams gives AI coding agents manual flow layout, modular C4 / UML sequence / ER (SQL DDL) builders, geometric routing checks, uncompressed Electron XML with deterministic or random 20-character IDs, --export-only edit preservation, and a macOS Launch Services export wrapper. Works across Antigravity, Claude Code, Codex, Cursor, and Gemini CLI.</p>
         <div class="pill-row">
@@ -282,7 +282,7 @@
         <article class="card">
           <span class="card-tag">Validator</span>
           <h3><code>validate_drawio.py</code></h3>
-          <p>Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, secrets, and --notation c4|sequence|er checks.</p>
+          <p>Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, external image URLs, secrets, and --notation c4|sequence|er. Supports --strict-warnings, --check-no-yo, --no-routing-checks, and --json.</p>
         </article>
         <article class="card">
           <span class="card-tag">Exporter</span>
@@ -348,14 +348,14 @@
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/commerce-er.webp" alt="Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark" width="1440" height="780" loading="lazy" decoding="async">
+          <img src="assets/commerce-er.webp" alt="Commerce relational ER diagram generated from PostgreSQL DDL in editorial-dark" width="1440" height="774" loading="lazy" decoding="async">
           <figcaption>
             <span>ER / Crow&#x27;s Foot schema generated from SQL DDL (ddl_to_drawio.py + ERDiagram) with PK/FK/UQ badges in editorial-dark.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/commerce-er.drawio">examples/commerce-er.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">
-          <img src="assets/order-sequence.webp" alt="Checkout payment UML sequence diagram with alt/else retry frame and activation bars" width="1440" height="1516" loading="lazy" decoding="async">
+          <img src="assets/order-sequence.webp" alt="Checkout payment UML sequence diagram with alt/else retry frame and activation bars" width="1440" height="1551" loading="lazy" decoding="async">
           <figcaption>
             <span>UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio">examples/order-sequence.drawio</a>
@@ -373,6 +373,13 @@
           <figcaption>
             <span>Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.</span>
             <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio">examples/editorial-light.drawio</a>
+          </figcaption>
+        </figure>
+        <figure class="example-card">
+          <img src="assets/event-pipeline.webp" alt="Order event pipeline diagram using the default pastel-technical preset" width="1440" height="1323" loading="lazy" decoding="async">
+          <figcaption>
+            <span>Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.</span>
+            <a href="https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio">examples/event-pipeline.drawio</a>
           </figcaption>
         </figure>
         <figure class="example-card">

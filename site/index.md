@@ -12,7 +12,7 @@ Writes uncompressed UTF-8 XML with compressed="false" and host="Electron" across
 
 ### `validate_drawio.py` (Validator)
 
-Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, secrets, and --notation c4|sequence|er checks.
+Checks XML structure, duplicate IDs, dangling edges, edge crossings (EDGE_CROSSING), edge-through-node (EDGE_THROUGH_NODE), z-order (Z_ORDER_VIOLATION), bounds, overlaps, HTML text fit, external image URLs, secrets, and --notation c4|sequence|er. Supports --strict-warnings, --check-no-yo, --no-routing-checks, and --json.
 
 ### `drawio_export.py` (Exporter)
 
@@ -57,6 +57,7 @@ Each example below comes from examples/build_examples.py, passes validate_drawio
 - [examples/order-sequence.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/order-sequence.drawio) (UML sequence diagram (SequenceDiagram) with auto-widened actor gaps, activation bars, alt/else frame, and side note.)
 - [examples/editorial-dark.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-dark.drawio) (Dark editorial preset (editorial-dark) with 1-to-1 role parity with editorial-light and pastel-technical.)
 - [examples/editorial-light.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/editorial-light.drawio) (Warm paper editorial preset (editorial-light) switched from the same builder in one preset argument.)
+- [examples/event-pipeline.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/event-pipeline.drawio) (Technical guide preset (pastel-technical) with explicit orthogonal corridors and pinned ports.)
 - [examples/slide-workflow.drawio](https://github.com/websanya/drawio-diagrams/blob/main/examples/slide-workflow.drawio) (Presentation preset (slide-clean) rendered on an 1120x440 canvas at 3x with --embed-diagram.)
 
 ## Day-to-day build, validation, and re-export

@@ -20,7 +20,7 @@ compatibility: >-
   SVG, or PDF files or for re-saving XML.
 metadata:
   author: websanya
-  version: "1.2.0"
+  version: "1.2.1"
   repository: https://github.com/websanya/drawio-diagrams
 ---
 
@@ -160,7 +160,8 @@ if __name__ == "__main__":
 ```
 
 - `run_build_cli(...)` provides `--build-only`, `--export-only`,
-  `--preserve-ids`, `--notation`, `--pages`, `--formats`, `--scale`, `--border`,
+  `--preserve-ids`, `--notation`, `--routing-checks`, `--no-routing-checks`,
+  `--skip-validate`, `--out-dir`, `--pages`, `--formats`, `--scale`, `--border`,
   `--theme`, `--embed-diagram`, `--no-embed-diagram`, `--check-no-yo`,
   `--strict-warnings`, and `--presets-file`.
 - Use `p.corridor_route(...)`, `p.fan_out(...)`, and `auto_size_box(...)` for
