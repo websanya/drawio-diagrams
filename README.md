@@ -1,8 +1,9 @@
 # drawio-diagrams
 
-[![CI](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml/badge.svg)](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml)
-[![Export Smoke](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml/badge.svg)](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml)
+[![CI](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/websanya/drawio-diagrams/actions/workflows/ci.yml)
+[![Export Smoke](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml/badge.svg?branch=main)](https://github.com/websanya/drawio-diagrams/actions/workflows/export-smoke.yml)
 [![Release](https://img.shields.io/github/v/release/websanya/drawio-diagrams)](https://github.com/websanya/drawio-diagrams/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 `drawio-diagrams` builds editable `.drawio` diagrams for AI coding agents with non-crossing orthogonal routing, modular C4 / UML sequence / ER (Crow's Foot & SQL DDL) builders, and geometric routing checks. It writes uncompressed Electron XML with native 20-character IDs (random or deterministic via `id_seed` / `--preserve-ids`), supports `--export-only` to keep manual edits, and avoids the macOS Launch Services crash.
 
@@ -59,6 +60,8 @@ The scripts built every diagram below with [`scripts/drawio_kit.py`](skills/draw
 [Source file `examples/event-pipeline.drawio`](examples/event-pipeline.drawio)
 
 ![Order event pipeline](examples/event-pipeline.png)
+
+[Support drawio-diagrams on Boosty](https://boosty.to/websanya)
 
 ### 2. Architecture DFD using `architecture-classic`
 
